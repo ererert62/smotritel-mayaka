@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Смотритель Маяка — Штопальщик и Мастерская Выкроек</title>
+  <meta name="description" content="Уютная сюжетная головоломка с вышивкой: сшивай разорванные гобелены, вшивай светящийся бисер, раскрывай тайну Дима и Ксюни и создай свадебное платье в Мастерской Выкроек. Играй в браузере или скачай на Android и ПК!" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Смотритель Маяка — История в нитях и гобеленах" />
+  <meta property="og:description" content="Сюжетная головоломка и мастерская выкроек. Играй онлайн прямо в браузере или скачай свежий релиз!" />
+  <meta property="og:image" content="assets/play.jpg" />
+
+  <!-- Встроенная SVG-иконка вкладки (золотой маяк) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318110d'/%3E%3Cpath d='M26 18h12l3 34H23z' fill='%23f0c05a'/%3E%3Cpath d='M24 18l8-10 8 10z' fill='%23c9623f'/%3E%3Ccircle cx='32' cy='15' r='3.5' fill='%23fff6c4'/%3E%3Cpath d='M18 52h28v4H18z' fill='%23b8831f'/%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Фоновый слой частиц и мягкого луча маяка -->
+  <canvas id="hero-particles" aria-hidden="true"></canvas>
+
+  <!-- ШАПКА НАВИГАЦИИ -->
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="Наверх">
+        <span class="brand-badge">🗼</span>
+        <span class="brand-text">
+          <strong>СМОТРИТЕЛЬ МАЯКА</strong>
+          <small>Штопальщик &bull; Мастерская</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" id="nav-links">
+        <a href="#story">История</a>
+        <a href="#interactive-demo">Живой гобелен</a>
+        <a href="#worlds">Две главы геймплея</a>
+        <a href="#video-guide">Обучение</a>
+        <a href="#gallery">Скриншоты</a>
+        <a href="#download">Скачать</a>
+      </nav>
+
+      <div class="header-cta">
+        <button class="btn-icon" id="music-toggle" title="Музыка маяка (вкл/выкл)" aria-label="Музыка маяка">🎵</button>
+        <button class="btn-icon" id="sfx-toggle" title="Звуки сайта (вкл/выкл)" aria-label="Переключить звуки">🔔</button>
+        <a href="#download" class="btn btn-gold btn-sm">⬇ Скачать <span id="nav-version-tag"></span></a>
+        <button class="btn-icon burger-btn" id="burger-btn" aria-label="Открыть меню">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- МОБИЛЬНОЕ МЕНЮ -->
+  <div class="mobile-drawer" id="mobile-drawer">
+  <button class="btn btn-ghost" id="drawer-music-toggle" style="justify-content:center;">🎵 Музыка маяка: ВКЛ</button>
+    <a href="#story">📜 История</a>
+    <a href="#interactive-demo">✦ Живой гобелен</a>
+    <a href="#worlds">🪡 О геймплее</a>
+    <a href="#video-guide">🎬 Видео-обучение</a>
+    <a href="#gallery">🖼 Скриншоты</a>
+    <a href="#download">⬇ Скачать игру</a>
+    <a href="./play/index.html" class="btn btn-primary" style="justify-content:center;margin-top:8px;">▶ Играть в браузере</a>
+  </div>
+
+  <main id="top">
+    <!-- HERO / ПЕРВЫЙ ЭКРАН -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="hero-pill">
+            <span class="pulse-dot"></span>
+            <span id="hero-release-badge">Сюжетная головоломка в стиле вышивки</span>
+          </div>
+
+          <h1 class="hero-title">
+            История <span>Смотрителя Маяка</span>
+          </h1>
+
+          <p class="hero-lead">
+            На чердаке старого маяка лежит запертый сундук, а в нём — разорванные гобелены и забытые лекала платья. Возьми золотую иголку, сшей полотна памяти, вшей светящийся бисер и узнай, кого смотритель Дим ждал десять долгих лет.
+          </p>
+
+          <div class="hero-buttons">
+            <a href="./play/index.html" id="play-web-btn" class="btn btn-primary btn-lg">
+              <span>▶ Играть в браузере</span>
+            </a>
+            <a href="#download" class="btn btn-gold btn-lg">
+              <span>⬇ Скачать <span id="hero-dl-ver">релиз</span></span>
+            </a>
+            <a href="#video-guide" class="btn btn-ghost btn-lg">
+              <span>🎬 Как играть</span>
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <div class="hstat">
+              <strong>9 глав</strong>
+              <span>включая 3 тайные и финал</span>
+            </div>
+            <div class="hstat">
+              <strong>30 этапов</strong>
+              <span>логических сшивок лоскутов</span>
+            </div>
+            <div class="hstat">
+              <strong>2 игры в 1</strong>
+              <span>Маяк + Мастерская выкроек</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-showcase">
+          <div class="embroidered-frame hero-chest-card">
+            <img class="smart-img" data-src="assets/play.jpg|play/images/play.jpg|assets/gobelen1.jpg|play/images/gobelen1.jpg" alt="Сундук истории смотрителя маяка" />
+            <div class="chest-caption">
+              <span>✦ Сундук на чердаке маяка</span>
+              <a href="./play/index.html" class="mini-play-link">Открыть игру →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Декоративная мерная лента из твоих ассетов (скрывается автоматически, если файла ещё нет) -->
+      <div class="tape-divider" aria-hidden="true">
+        <img class="smart-img optional-img" data-src="assets/lenta.png|play/images/лента.png" alt="" />
+      </div>
+    </section>
+
+    <!-- ИСТОРИЯ / ЗАПИСКА НА ЧЕРДАКЕ -->
+    <section class="section" id="story">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">📜 Завязка сюжета</span>
+          <h2>«Не гаси свет. Я найду дорогу домой»</h2>
+          <p>Каждая собранная глава открывает новую страницу выцветшего дневника — без спойлеров, прямо из сундука на чердаке.</p>
+        </div>
+
+        <div class="story-tabs" role="tablist">
+          <button class="stab active" data-story="0">📜 Сундук на чердаке</button>
+          <button class="stab" data-story="1">🗼 Одиночество Дима</button>
+          <button class="stab" data-story="2">🪡 Выкройки Ксюни</button>
+        </div>
+
+        <div class="paper-note-showcase" id="paper-note-card">
+          <div class="paper-fold-line" aria-hidden="true"></div>
+          <div class="paper-head">
+            <h3 id="story-note-title">📜 Чердак маяка — Найденная записка</h3>
+            <span class="paper-tag" id="story-note-tag">Страница I</span>
+          </div>
+          <p class="paper-quote" id="story-note-p1">
+            «На чердаке дедушкиного маяка ты обнаружила старый сундук, а внутри — отдельные части гобеленов...»
+          </p>
+          <p class="paper-quote" id="story-note-p2">
+            «Но почему они разорваны? Может, сложив и сшив их, я смогу узнать их историю?»
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ИНТЕРАКТИВНОЕ МИНИ-ДЕМО: ОЖИВИ ГОБЕЛЕН ПРЯМО НА САЙТЕ -->
+    <section class="section section-alt" id="interactive-demo">
+      <div class="container demo-grid">
+        <div class="demo-info">
+          <span class="eyebrow">✦ Попробуй прямо сейчас</span>
+          <h2>Оживи «Старый Маяк» бисером</h2>
+          <p>
+            В полной игре, собирая бисер <b>✦</b> на уровнях, ты вшиваешь его в собранный гобелен. После этого картина буквально оживает: загорается вращающийся луч маяка, колышутся волны, мерцают звёзды и бьётся сердце.
+          </p>
+          <p class="demo-hint">
+            👉 <b>Нажми на мигающие кружки на полотне</b> (или на кнопку ниже), чтобы увидеть, как бусины оживляют вышивку!
+          </p>
+
+          <div class="demo-controls">
+            <div class="bead-counter-pill">
+              <span>✦ Вшито бисера:</span>
+              <strong id="demo-bead-count">0 / 5</strong>
+            </div>
+            <div class="demo-btns">
+              <button class="btn btn-primary" id="demo-stitch-next">✦ Вшить следующую бусину</button>
+              <button class="btn btn-ghost" id="demo-reset">↺ Сбросить</button>
+            </div>
+          </div>
+          <p class="demo-status-msg" id="demo-status-msg">Осталось вшить 5 сияющих бусин — нажми на маяк, луну, звезду, волны или окно домика.</p>
+        </div>
+
+        <div class="demo-canvas-wrap embroidered-frame">
+          <canvas id="mini-gobelen" width="900" height="600"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ДВЕ ЧАСТИ ГЕЙМПЛЕЯ -->
+    <section class="section" id="worlds">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">🧵 Два мира в одной игре</span>
+          <h2>От головоломок с нитью до пошива платья</h2>
+          <p>История не заканчивается на гобеленах — пройдя маяк, ты откроешь потайную полку в Мастерской выкроек.</p>
+        </div>
+
+        <div class="world-switcher">
+          <button class="wtab active" data-world="lighthouse">🗼 Часть I: Штопальщик Маяка</button>
+          <button class="wtab" data-world="workshop">✂ Часть II: Мастерская Выкроек</button>
+        </div>
+
+        <!-- Вкладка 1: Маяк -->
+        <div class="world-panel active" id="world-lighthouse">
+          <div class="world-visual embroidered-frame">
+            <img class="smart-img" data-src="assets/screens/screen-lighthouse-1.png|assets/gobelen2.jpg|play/images/gobelen2.jpg" alt="Геймплей головоломки на маяке" />
+          </div>
+          <div class="world-details">
+            <h3>Уникальная механика иголки, нити и пуговиц</h3>
+            <ul class="feature-list">
+              <li>
+                <span class="f-ico">🪡</span>
+                <div>
+                  <strong>Стягивай разорванные лоскуты</strong>
+                  <p>Привязывай золотую нить к пуговицам и притягивай подвижные куски ткани строго по прямой.</p>
+                </div>
+              </li>
+              <li>
+                <span class="f-ico">〰</span>
+                <div>
+                  <strong>Плети мостики через пустоту</strong>
+                  <p>Если две пуговицы на неподвижной ткани, натяни между ними плетёный мостик и перейди на другую сторону.</p>
+                </div>
+              </li>
+              <li>
+                <span class="f-ico">🧩</span>
+                <div>
+                  <strong>Сшивай целые гобелены</strong>
+                  <p>После прохождения фрагментов в альбоме сложи разорванные края лоскутов и сшей их свайпами иголки!</p>
+                </div>
+              </li>
+              <li>
+                <span class="f-ico">🔮</span>
+                <div>
+                  <strong>Ищи тайные главы</strong>
+                  <p>Вшитый бисер открывает скрытые изнанки полотен с особой историей Дима и Ксюни.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Вкладка 2: Мастерская -->
+        <div class="world-panel" id="world-workshop">
+          <div class="world-visual embroidered-frame">
+            <img class="smart-img" data-src="assets/screens/screen-workshop-emb.png|assets/gobelen4.jpg|play/images/gobelen4.jpg" alt="Мастерская выкроек — вышивка платья" />
+          </div>
+          <div class="world-details">
+            <h3>6 этапов создания свадебного наряда</h3>
+            <ul class="feature-list">
+              <li>
+                <span class="f-ico">📐</span>
+                <div>
+                  <strong>Полка лекал и старый чертёж</strong>
+                  <p>Вытащи заветное лекало из-под ножниц и мерной ленты и изучи чертёж старинного платья.</p>
+                </div>
+              </li>
+              <li>
+                <span class="f-ico">✏</span>
+                <div>
+                  <strong>Умный раскрой карандашиком</strong>
+                  <p>Обводи 6 выкроек по льняной ткани — игра оценивает точность контура, а ножницы сами вырезают деталь!</p>
+                </div>
+              </li>
+              <li>
+                <span class="f-ico">🧵</span>
+                <div>
+                  <strong>Сшивание швов и вышивка</strong>
+                  <p>Свайпами иголки соедини рукава, манжеты и юбку, затем перенеси 8 орнаментов алой вышивки.</p>
+                </div>
+              </li>
+              <li>
+                <span class="f-ico">🌹</span>
+                <div>
+                  <strong>Зум 4.2× и авторский декор</strong>
+                  <p>Увеличивай платье, вшивай россыпи из 10 видов блестящего бисера, розу ручной работы и старинную брошь.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВИДЕО ОБУЧЕНИЕ МЕХАНИКАМ (YOUTUBE) -->
+    <section class="section section-alt" id="video-guide">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">🎬 Обучение механикам</span>
+          <h2>Как играть: видео-обзор первых шагов</h2>
+          <p>Несколько минут наглядного объяснения — от первого стежка и натяжения мостика до сборки гобелена.</p>
+        </div>
+
+        <div class="video-layout">
+          <div class="video-player-frame embroidered-frame" id="video-frame">
+            <div class="video-poster" id="video-poster">
+              <img class="smart-img" id="video-thumb-img" data-src="assets/video-thumb.jpg|https://i.ytimg.com/vi/GgxnYAGOKqE/maxresdefault.jpg|https://i.ytimg.com/vi/GgxnYAGOKqE/hqdefault.jpg|assets/obuchenie.jpg|assets/play.jpg|play/images/play.jpg" alt="Видео-обучение игре Смотритель Маяка" />
+              <div class="video-poster-overlay">
+                <button class="play-circle-btn" id="play-video-btn" aria-label="Включить видео-обучение">
+                  <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+                <span>Смотреть обучение механикам (YouTube)</span>
+              </div>
+            </div>
+            <div class="video-embed-slot" id="video-embed-slot"></div>
+          </div>
+
+          <div class="video-steps">
+            <div class="vstep">
+              <span class="vnum">1</span>
+              <div>
+                <strong>Привяжи нить к пуговице</strong>
+                <p>Встань иголкой на пуговицу и нажми «Привязать» (или кликни по ней).</p>
+              </div>
+            </div>
+            <div class="vstep">
+              <span class="vnum">2</span>
+              <div>
+                <strong>Притяни лоскут или наведи мостик</strong>
+                <p>Дотянись до второй пуговицы строго по прямой — зелёный контур подскажет, куда сместится ткань.</p>
+              </div>
+            </div>
+            <div class="vstep">
+              <span class="vnum">3</span>
+              <div>
+                <strong>Собери бисер ✦ и половинки</strong>
+                <p>Совмести жёлтые полукруги-подсказки и забери весь бисер, чтобы открыть золотую звезду выхода.</p>
+              </div>
+            </div>
+            <div class="video-links-row">
+              <a href="https://youtu.be/GgxnYAGOKqE" target="_blank" rel="noopener" class="btn btn-gold">
+                ▶ Открыть на YouTube ↗
+              </a>
+              <a href="./play/new_tutor.html" class="btn btn-ghost" target="_blank" rel="noopener">
+                🎓 Интерактивное обучение в браузере
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ГАЛЕРЕЯ СКРИНШОТОВ И ГОБЕЛЕНОВ -->
+    <section class="section" id="gallery">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">🖼 Кадры и гобелены</span>
+          <h2>Загляни внутрь сундука и мастерской</h2>
+          <p>Нажми на любую картинку, чтобы рассмотреть детали вышивки в полном размере.</p>
+        </div>
+
+        <div class="gallery-filters">
+          <button class="gfilter active" data-filter="all">Все кадры</button>
+          <button class="gfilter" data-filter="gameplay">Геймплей</button>
+          <button class="gfilter" data-filter="workshop">Мастерская</button>
+          <button class="gfilter" data-filter="tapestries">Гобелены</button>
+        </div>
+
+        <div class="gallery-grid" id="gallery-grid"></div>
+      </div>
+    </section>
+
+    <!-- СКАЧИВАНИЕ И АВТООБНОВЛЕНИЕ ИЗ GITHUB RELEASES -->
+    <section class="section section-alt" id="download">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">📦 Актуальные сборки</span>
+          <h2>Скачать игру или играть прямо с GitHub</h2>
+          <p>Все кнопки скачивания, номер версии и список изменений подтягиваются автоматически из последнего <b>GitHub Release</b>.</p>
+        </div>
+
+        <div class="download-cards">
+          <!-- Карточка 1: Браузер -->
+          <div class="dl-card dl-featured">
+            <div class="dl-icon">🌐</div>
+            <div class="dl-body">
+              <span class="dl-badge badge-live">Мгновенный запуск</span>
+              <h3>Веб-версия (в браузере)</h3>
+              <p>Играется прямо здесь с GitHub Pages на ПК и телефоне без установки. Прогресс сохраняется в браузере.</p>
+            </div>
+            <div class="dl-footer">
+              <a href="./play/index.html" class="btn btn-primary btn-full">▶ Играть онлайн сейчас</a>
+              <small class="dl-meta">Работает на любом устройстве</small>
+            </div>
+          </div>
+
+          <!-- Карточка 2: Android APK -->
+          <div class="dl-card">
+            <div class="dl-icon">🤖</div>
+            <div class="dl-body">
+              <span class="dl-badge" id="apk-ver-badge">Загрузка версии...</span>
+              <h3>Android (.apk)</h3>
+              <p>Полноценное приложение с удобным сенсорным управлением и музыкой офлайн без интернета.</p>
+            </div>
+            <div class="dl-footer">
+              <a href="#" id="apk-dl-btn" class="btn btn-gold btn-full disabled" target="_blank" rel="noopener">
+                ⬇ Скачать APK
+              </a>
+              <small class="dl-meta" id="apk-meta">Проверяем GitHub Releases...</small>
+            </div>
+          </div>
+
+          <!-- Карточка 3: ПК / Все релизы -->
+          <div class="dl-card">
+            <div class="dl-icon">💻</div>
+            <div class="dl-body">
+              <span class="dl-badge" id="pc-ver-badge">Релизы GitHub</span>
+              <h3>Версия для ПК / Архив</h3>
+              <p>Сборка для Windows или архив с игрой, а также полная страница всех выпусков на GitHub.</p>
+            </div>
+            <div class="dl-footer">
+              <a href="#" id="pc-dl-btn" class="btn btn-ghost btn-full" target="_blank" rel="noopener">
+                📦 Открыть релизы GitHub
+              </a>
+              <small class="dl-meta" id="pc-meta">Автосинхронизация с Releases</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Блок истории обновлений (Changelog из GitHub Releases) -->
+        <div class="changelog-box embroidered-frame">
+          <div class="changelog-head">
+            <div>
+              <h3 id="release-title">📜 Последнее обновление</h3>
+              <small id="release-date">Подключение к GitHub API...</small>
+            </div>
+            <div class="changelog-actions">
+              <a href="#" id="all-releases-link" target="_blank" rel="noopener" class="btn btn-sm btn-ghost">Все релизы на GitHub ↗</a>
+            </div>
+          </div>
+          <div class="changelog-body" id="release-notes">
+            <p class="muted">Загружаем список изменений последнего релиза...</p>
+          </div>
+          <div class="changelog-history" id="release-history"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:var(--gold);">🗼 История Смотрителя Маяка</strong>
+        <p>Инди-головоломка и мастерская выкроек. Сшито с любовью и тёплой лампой.</p>
+      </div>
+      <div class="footer-links">
+        <a href="./play/index.html">▶ Играть онлайн</a>
+        <a href="https://youtu.be/GgxnYAGOKqE" target="_blank" rel="noopener">🎬 YouTube</a>
+        <a href="#download" id="footer-gh-link">📦 Релизы</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ЛАЙТБОКС ДЛЯ СКРИНШОТОВ -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button class="lb-close" id="lb-close" aria-label="Закрыть">&times;</button>
+    <button class="lb-nav lb-prev" id="lb-prev" aria-label="Предыдущий">‹</button>
+    <div class="lb-content">
+      <img id="lb-img" alt="" />
+      <div class="lb-caption" id="lb-caption"></div>
+    </div>
+    <button class="lb-nav lb-next" id="lb-next" aria-label="Следующий">›</button>
+  </div>
+ <!-- Плашка включения музыки маяка (исчезает сразу после запуска музыки) -->
+  <div class="music-unlock-pill" id="music-unlock-pill" role="button" tabindex="0">
+    <span class="music-pill-dot"></span>
+    <span>🎵 Включить музыку маяка</span>
+    <button type="button" class="music-pill-close" id="music-pill-close" aria-label="Скрыть">×</button>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
