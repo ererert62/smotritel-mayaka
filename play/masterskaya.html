@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Мастерская Выкроек — Забытые Наряды</title>
+  <style>
+    :root {
+      --panel:rgba(28, 20, 15, 0.88);
+      --dark:#140e0b;
+      --border:#6e523a;
+      --text:#f6ecda;
+      --muted:#b9a590;
+      --gold:#f0c05a;
+    }
+    * { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
+    html, body {
+      margin:0; padding:0; width:100%; height:100dvh; overflow:hidden;
+      background:#0e0907 url('images/back2.jpg') center center / 100% 100% no-repeat fixed;
+      color:var(--text); font-family:'Segoe UI',system-ui,sans-serif;
+    }
+    body::before {
+      content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+      background:radial-gradient(circle at center, rgba(16,11,8,0.12) 0%, rgba(10,7,5,0.58) 100%);
+    }
+    .shell {
+      position:relative; z-index:1;
+      width:100%; max-width:560px; height:100dvh; margin:0 auto;
+      padding:clamp(4px,1.2vw,8px);
+      display:flex; flex-direction:column; gap:5px;
+    }
+
+    /* === ВЕРХНЯЯ ШАПКА === */
+    .top-bar {
+      display:flex; align-items:center; justify-content:space-between; gap:6px;
+      background:rgba(20,14,11,0.84); border:1.5px solid rgba(130,98,68,0.72);
+      border-radius:12px; padding:4px 8px; flex-shrink:0; backdrop-filter:blur(6px);
+    }
+    .top-title {
+      font-family:Georgia,serif; font-size:clamp(13px,3.6vw,16px); font-weight:700;
+      color:var(--gold); letter-spacing:.6px; text-align:center; white-space:nowrap;
+      display:flex; align-items:center; gap:6px;
+    }
+    button {
+      background:rgba(46,35,28,0.92); color:var(--text); border:1px solid #6b5340;
+      border-radius:9px; padding:5px 9px; font-size:12px; font-weight:600; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center; gap:4px;
+      touch-action:manipulation; transition:transform .08s, background .14s;
+    }
+    button:hover { background:#544033; } button:active { transform:scale(.95); }
+    button:disabled { opacity:.38; cursor:not-allowed; }
+    button.primary { background:linear-gradient(180deg,#e27e5b,#c9623f); border-color:#f29a7c; color:#fff; box-shadow:0 3px 10px rgba(217,114,78,.35); }
+    button.gold { background:linear-gradient(180deg,#e6b44c,#b8831f); border-color:#ffe08a; color:#1f1304; font-weight:700; box-shadow:0 3px 10px rgba(240,192,90,.35); }
+    button.danger { background:linear-gradient(180deg,#7c2f29,#541c18); border-color:#c9685e; color:#ffe0db; }
+    button svg { width:14px; height:14px; fill:currentColor; flex-shrink:0; }
+
+    @keyframes pulseBlink {
+      0%, 100% { box-shadow:0 0 10px rgba(255,220,105,.65); transform:scale(1); }
+      50% { box-shadow:0 0 24px rgba(255,240,150,1), 0 0 38px rgba(240,192,90,.85); transform:scale(1.04); }
+    }
+    .blink-cta { animation:pulseBlink 1.05s ease-in-out infinite; }
+
+    /* === ПОЛОСА ЭТАПОВ (1..6) === */
+    .steps-bar {
+      display:grid; grid-template-columns:repeat(6, 1fr); gap:4px; flex-shrink:0;
+      background:rgba(18,13,10,0.78); border:1px solid rgba(110,84,62,0.58);
+      border-radius:10px; padding:4px 5px;
+    }
+    .step-pill {
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+      padding:3px 2px; border-radius:7px; font-size:9.5px; color:var(--muted); line-height:1.1; text-align:center;
+    }
+    .step-num {
+      width:18px; height:18px; border-radius:50%; border:1px solid #5e4a3d;
+      display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700;
+      background:#1a130f; color:var(--muted);
+    }
+    .step-pill.on { color:var(--gold); font-weight:700; }
+    .step-pill.on .step-num { background:var(--gold); color:#1f1304; border-color:#fff2b8; box-shadow:0 0 8px rgba(240,192,90,.6); }
+    .step-pill.done { color:#8be0a2; }
+    .step-pill.done .step-num { background:#2b5437; color:#9ae6b4; border-color:#68d391; }
+
+    /* === КОМПАКТНАЯ СТРОКА СТАТУСА === */
+    .status-strip {
+      display:flex; align-items:center; justify-content:space-between; gap:6px; flex-shrink:0;
+    }
+    .story-pill {
+      flex:1; min-width:0; background:rgba(18,13,10,0.85); border:1px solid rgba(122,94,68,0.65);
+      border-radius:10px; padding:5px 10px; font-size:clamp(11px,2.9vw,12.5px); line-height:1.28; color:#f2e2ca;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .story-pill b { color:var(--gold); }
+
+    /* === ЦЕНТРАЛЬНЫЙ ХОЛСТ (МАКСИМАЛЬНЫЙ РАЗМЕР ПОД ПОРТРЕТ) === */
+    .canvas-box {
+      flex:1; min-height:0; position:relative;
+      display:flex; justify-content:center; align-items:center;
+      background:rgba(12,9,7,0.72); border:1.5px solid rgba(130,98,68,0.75);
+      border-radius:13px; overflow:hidden; padding:3px; touch-action:none;
+      box-shadow:inset 0 0 32px rgba(0,0,0,0.72), 0 10px 28px rgba(0,0,0,0.68);
+    }
+    canvas#main { display:block; border-radius:9px; cursor:pointer; touch-action:none; }
+
+    .left-tools { position:absolute; top:8px; left:8px; z-index:20; display:none; flex-direction:column; gap:5px; align-items:flex-start; }
+    .left-tools.show { display:flex; }
+    .tool-circle { width:36px; height:36px; border-radius:50%; padding:0; font-size:16px; font-weight:700; background:rgba(24,18,14,.92); border:1.6px solid #8a6c4e; color:#f5ebd9; box-shadow:0 4px 10px rgba(0,0,0,.65); }
+    .tool-circle:hover { border-color:var(--gold); color:var(--gold); }
+    .zoom-badge { font-size:10px; color:var(--gold); background:rgba(16,12,9,.88); border:1px solid #544234; padding:2px 6px; border-radius:10px; text-align:center; min-width:36px; }
+
+    .bottom-float-actions {
+      position:absolute; bottom:8px; left:8px; right:8px; z-index:20;
+      display:none; justify-content:space-between; align-items:flex-end; gap:6px; pointer-events:none;
+    }
+    .bottom-float-actions.show { display:flex; }
+    .float-col { display:flex; flex-direction:column; gap:5px; pointer-events:auto; }
+    .tool-pill { padding:7px 12px; border-radius:10px; font-size:12px; font-weight:700; background:rgba(24,18,14,.92); border:1.5px solid #8a6c4e; box-shadow:0 4px 12px rgba(0,0,0,.7); white-space:nowrap; }
+    .tool-pill.gold { background:linear-gradient(180deg,#e6b44c,#b8831f); border-color:#ffe08a; color:#1f1304; }
+    .tool-pill.cyan { background:linear-gradient(180deg,#4eb5d6,#297994); border-color:#a8ecff; color:#fff; }
+
+    /* === КОМПАКТНАЯ НИЖНЯЯ ПАНЕЛЬ ИНСТРУМЕНТОВ === */
+    .bottom-drawer {
+      flex-shrink:0; background:rgba(20,14,11,0.88);
+      border:1.5px solid rgba(130,98,68,0.75); border-radius:13px;
+      padding:7px 8px; display:none; flex-direction:column; gap:6px;
+      backdrop-filter:blur(6px); max-height:36dvh; overflow-y:auto;
+    }
+    .bottom-drawer.show { display:flex; }
+
+    .drawer-tabs { display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; }
+    .dtab {
+      padding:6px 4px; font-size:11.5px; border-radius:9px;
+      background:rgba(36,27,21,0.9); border:1px solid #594433; color:var(--muted);
+    }
+    .dtab.active {
+      background:rgba(68,48,27,0.96); border-color:var(--gold); color:var(--gold);
+      box-shadow:0 0 8px rgba(240,192,90,.28); font-weight:700;
+    }
+    .dtab.blink-cta { border-color:var(--gold); color:#ffe7ad; background:rgba(92,58,24,0.96); }
+    .decor-card.blink-cta { border-color:var(--gold); }
+    .bead-grid-5 {
+      display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; justify-items:center; padding:2px 0; width:100%;
+    }
+    .bead-chip {
+      width:40px; height:40px; border-radius:50%;
+      border:2px solid rgba(255,255,255,.32); background:rgba(24,18,14,.92);
+      display:flex; align-items:center; justify-content:center; cursor:grab; touch-action:none;
+      transition:transform .12s, border-color .15s, box-shadow .15s;
+    }
+    .bead-chip.active { border-color:#fff; box-shadow:0 0 12px rgba(255,230,130,.85); transform:scale(1.1); }
+    .bead-orb { width:22px; height:22px; border-radius:50%; pointer-events:none; box-shadow:0 0 10px currentColor, inset -3px -3px 5px rgba(0,0,0,.45), inset 3px 3px 5px rgba(255,255,255,.8); }
+
+    .emb-grid-4 {
+      display:grid; grid-template-columns:repeat(4, 1fr); gap:5px; width:100%;
+    }
+    .emb-card {
+      background:linear-gradient(180deg,#f3e5c4,#dcc18f);
+      border:2px solid #8c6a3b; border-radius:9px; padding:4px 4px 3px;
+      display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:2px;
+      cursor:grab; touch-action:none; text-align:center;
+      box-shadow:inset 0 0 10px rgba(105,68,26,.18), 0 2px 6px rgba(0,0,0,.45);
+    }
+    .emb-card img { width:100%; height:34px; object-fit:contain; pointer-events:none; filter:drop-shadow(0 1px 2px rgba(0,0,0,.22)); }
+    .emb-card span { font-size:10px; font-weight:700; line-height:1.1; color:#2b190b; pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+    .emb-card.active { border-color:#ffd166; box-shadow:0 0 12px rgba(255,215,95,.9); transform:translateY(-1px); }
+    .emb-card.done { opacity:.48; background:linear-gradient(180deg,#2c382c,#1d261e); border-color:#68d391; cursor:default; }
+    .emb-card.done span { color:#9ae6b4; }
+
+    .layout-grid-3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; width:100%; }
+    .layout-grid-3 button { padding:7px 4px; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sew-wrap { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; width:100%; }
+
+    .decor-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .decor-card {
+      background:linear-gradient(180deg,#3b2920,#261a14); border:1.8px solid #b56548; border-radius:10px; padding:6px 8px;
+      display:flex; align-items:center; gap:8px; cursor:grab; touch-action:none;
+    }
+    .decor-card.active { border-color:var(--gold); background:#4a3122; box-shadow:0 0 10px rgba(240,192,90,.4); }
+    .decor-card.sewn { border-color:#68d391; background:#1e2e24; }
+    .decor-card img { width:40px; height:40px; object-fit:contain; pointer-events:none; filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); flex-shrink:0; }
+    .decor-fallback { font-size:26px; line-height:40px; pointer-events:none; display:none; }
+    .decor-info { display:flex; flex-direction:column; text-align:left; min-width:0; }
+    .decor-info span { font-size:11.5px; font-weight:700; color:#f6e6cf; }
+    .decor-info small { font-size:10px; color:#b8a48f; }
+
+    .cut-drawer-row { display:flex; align-items:center; gap:10px; }
+    .ref-img { width:92px; height:92px; object-fit:contain; border-radius:9px; border:1.5px dashed #8c7054; background:#efe1c0; padding:4px; flex-shrink:0; }
+    .cut-btns { flex:1; display:flex; flex-direction:column; gap:5px; }
+    .drawer-footer-row { display:flex; gap:6px; align-items:center; justify-content:space-between; }
+    .drawer-footer-row { display:flex; gap:6px; align-items:center; justify-content:space-between; }
+
+    /* === ПРИНУДИТЕЛЬНЫЙ ПОРТРЕТНЫЙ РЕЖИМ НА ТЕЛЕФОНАХ === */
+    .rotate-overlay { position:fixed; inset:0; background:rgba(12,9,7,.96); z-index:90; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; gap:12px; backdrop-filter:blur(6px); }
+    .rotate-icon { font-size:44px; animation:tiltPortrait 2s ease-in-out infinite; }
+    @keyframes tiltPortrait { 0%,100%{transform:rotate(-90deg);} 50%{transform:rotate(0deg);} }
+    @media (orientation:landscape) and (max-height:540px) { .rotate-overlay.active { display:flex; } }
+
+    /* === МЕНЮ НАСТРОЕК ⚙ === */
+    .menu-backdrop { position:fixed; inset:0; z-index:55; background:rgba(8,6,4,0.6); display:none; justify-content:center; align-items:flex-start; padding-top:54px; backdrop-filter:blur(3px); }
+    .menu-backdrop.show { display:flex; }
+    .menu-card { width:min(90vw, 310px); background:linear-gradient(180deg,#2a1f19,#1a130f); border:2px solid var(--gold); border-radius:14px; padding:12px; box-shadow:0 18px 46px rgba(0,0,0,0.88); display:flex; flex-direction:column; gap:8px; }
+    .menu-card h3 { margin:0 0 4px; color:var(--gold); font-size:15px; border-bottom:1px dashed var(--border); padding-bottom:6px; }
+    .menu-card button { width:100%; justify-content:flex-start; padding:9px 12px; font-size:13.5px; border-radius:10px; }
+
+    .drag-ghost { position:fixed; pointer-events:none; z-index:80; width:74px; height:74px; object-fit:contain; transform:translate(-50%,-50%) scale(1.08); filter:drop-shadow(0 8px 16px rgba(0,0,0,.8)); display:none; }
+    .bead-ghost { position:fixed; pointer-events:none; z-index:80; width:24px; height:24px; border-radius:50%; transform:translate(-50%,-50%); display:none; border:2px solid #fff; box-shadow:0 0 14px currentColor, inset 2px 2px 4px rgba(255,255,255,.85); }
+
+    /* === ЕДИНАЯ КРУПНАЯ БУМАЖКА-АРХИВ === */
+    .note-backdrop { position:fixed; inset:0; background:rgba(8,6,4,.88); display:none; align-items:center; justify-content:center; padding:8px; z-index:68; backdrop-filter:blur(6px); }
+    .note-backdrop.show { display:flex; }
+    .paper-note {
+      width:min(96vw, 1060px); height:min(88dvh, 660px); max-height:92dvh;
+      background:
+        radial-gradient(ellipse at center, rgba(255,248,225,.42) 0%, rgba(165,122,68,.24) 100%),
+        linear-gradient(180deg,#f3e5c3 0%,#e5cfa0 49.4%,#cbb07c 50%,#e2ca98 50.6%,#f0dfba 100%);
+      color:#2d1d10; border:3px solid #8a693b; border-radius:12px;
+      padding:clamp(16px,3vw,34px) clamp(18px,4.2vw,48px);
+      box-shadow:0 28px 70px rgba(0,0,0,.92), inset 0 0 48px rgba(105,68,26,.32);
+      transform-origin:top center;
+      animation:unfoldPaper .65s cubic-bezier(.18,.84,.28,1) forwards;
+      display:flex; flex-direction:column; gap:10px; overflow:hidden;
+    }
+    @keyframes unfoldPaper {
+      0% { opacity:0; transform:perspective(1200px) rotateX(-86deg) scaleY(.18) scaleX(.9); }
+      45% { opacity:1; transform:perspective(1200px) rotateX(18deg) scaleY(.92) scaleX(.98); }
+      75% { transform:perspective(1200px) rotateX(-5deg) scaleY(1.02) scaleX(1); }
+      100% { opacity:1; transform:perspective(1200px) rotateX(0deg) scaleY(1) scaleX(1); }
+    }
+    .paper-note h2 { margin:0; font-family:Georgia,serif; font-style:italic; font-size:clamp(20px,3vw,30px); color:#59300e; border-bottom:1.5px dashed rgba(110,75,30,.4); padding-bottom:6px; flex-shrink:0; }
+    .paper-nav-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; flex-shrink:0; padding:4px 0; border-bottom:1px dashed rgba(110,75,30,.28); }
+    .paper-nav-group { display:flex; align-items:center; gap:6px; }
+    .paper-nav-bar button { background:#d8bd8a; color:#38210d; border:1.5px solid #8a693b; font-weight:700; padding:5px 12px; font-size:clamp(12px,1.5vw,14.5px); border-radius:8px; }
+    .paper-nav-bar button:hover:not(:disabled) { background:#e7cf9e; }
+    .paper-nav-bar button.scroll-cue { background:linear-gradient(180deg,#e6b44c,#c98c24); color:#241304; border-color:#7d5110; box-shadow:0 0 10px rgba(210,145,35,.55); }
+    .paper-counter { font-family:Georgia,serif; font-weight:700; font-size:clamp(12.5px,1.5vw,15px); color:#5a3714; padding:0 4px; white-space:nowrap; }
+    .paper-scroll-body { flex:1; min-height:0; overflow-y:auto; padding-right:8px; scroll-behavior:smooth; }
+    .paper-scroll-body::-webkit-scrollbar { width:8px; }
+    .paper-scroll-body::-webkit-scrollbar-thumb { background:rgba(138,105,59,.55); border-radius:6px; }
+    .paper-line { font-family:Georgia,serif; font-size:clamp(17px,2.4vw,23px); line-height:1.56; margin:0 0 13px; }
+    .paper-line.quote { font-style:italic; color:#5a3714; }
+    .paper-line.epi { font-weight:600; border-top:1px dashed rgba(110,75,30,.32); padding-top:10px; }
+    .paper-line.secret-line { background:rgba(255,235,155,.48); border-left:4px solid #b5651d; padding:8px 14px; border-radius:5px; font-weight:600; color:#4a2508; }
+    .paper-line.new-line { background:rgba(255,235,155,.38); border-left:4px solid #b5651d; padding:8px 12px; border-radius:4px; }
+    .paper-line.locked { color:#806848; font-style:italic; font-size:clamp(15px,1.9vw,18px); opacity:.82; }
+    .paper-actions { display:flex; gap:10px; justify-content:flex-end; flex-shrink:0; flex-wrap:wrap; padding-top:4px; }
+    .paper-actions button { padding:11px 24px; font-size:clamp(15px,2vw,19px); border-radius:10px; }
+
+    .toast { position:absolute; top:10px; left:50%; transform:translateX(-50%); background:rgba(18,14,11,.96); border:1px solid var(--gold); color:var(--gold); padding:5px 15px; border-radius:20px; font-size:12.5px; pointer-events:none; opacity:0; transition:opacity .2s; z-index:30; white-space:nowrap; }
+    .toast.show { opacity:1; }
+  </style>
+</head>
+<body>
+
+<div class="rotate-overlay active" id="rotate-overlay">
+  <div class="rotate-icon">📱</div>
+  <h2 style="margin:0;color:var(--gold);font-size:18px;">Портретный режим</h2>
+  <p style="margin:0;max-width:300px;font-size:13px;color:#ebd9c3;line-height:1.45;">Поверните телефон вертикально — в мастерской платье и выкройки раскрываются во весь рост намного крупнее.</p>
+  <button class="primary" style="padding:10px 20px;font-size:14px;" onclick="document.getElementById('rotate-overlay').classList.remove('active')">Продолжить всё равно</button>
+</div>
+
+<div class="shell">
+  <div class="top-bar">
+    <button onclick="openMenu()" title="Меню и настройки" style="font-size:15px;padding:4px 9px;">⚙</button>
+    <div class="top-title">✂ МАСТЕРСКАЯ ВЫКРОЕК</div>
+    <button onclick="openCurrentOutfitNote()" title="Записка и история">📜 Записка</button>
+  </div>
+
+  <div class="steps-bar">
+    <div class="step-pill on" id="p-shelf"><span class="step-num">1</span>Полка</div>
+    <div class="step-pill" id="p-bp"><span class="step-num">2</span>Чертёж</div>
+    <div class="step-pill" id="p-cut"><span class="step-num">3</span>Крой</div>
+    <div class="step-pill" id="p-sew"><span class="step-num">4</span>Сшивка</div>
+    <div class="step-pill" id="p-emb"><span class="step-num">5</span>Вышивка</div>
+    <div class="step-pill" id="p-decor"><span class="step-num">6</span>Украшение</div>
+  </div>
+
+  <div class="status-strip">
+    <button onclick="window.location.href='index.html'" style="padding:4px 8px;font-size:11.5px;">← Маяк</button>
+    <div class="story-pill" id="story-box"></div>
+    <button onclick="resetAll()" style="padding:4px 8px;font-size:11.5px;" title="Начать заново">↺</button>
+  </div>
+
+  <div class="canvas-box" id="cbox">
+    <canvas id="main" width="760" height="520"></canvas>
+    <div class="left-tools" id="left-tools">
+      <button class="tool-circle" onclick="zoomStep(1.28)" title="Приблизить">＋</button>
+      <button class="tool-circle" onclick="zoomStep(0.78)" title="Отдалить">－</button>
+      <div class="zoom-badge" id="zoom-badge">1×</div>
+      <button class="tool-circle" onclick="resetView()" title="Сбросить масштаб">⟲</button>
+      <button class="tool-circle danger" id="btn-del-sel" onclick="deleteSelectedDecor()" title="Удалить выбранное">🗑</button>
+    </div>
+    <div class="bottom-float-actions" id="bottom-float-actions">
+      <div class="float-col">
+        <button class="tool-pill cyan" id="btn-sew-beads" onclick="sewAllBeads()">🪡 Вшить бисер</button>
+        <button class="tool-pill gold" id="btn-sew-flower" style="display:none;" onclick="sewDecorItem('flower')">🌹 Пришить розу</button>
+        <button class="tool-pill gold" id="btn-sew-brooch" style="display:none;" onclick="sewDecorItem('brooch')">💎 Пришить брошь</button>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <div class="bottom-drawer" id="drawer"></div>
+</div>
+
+<!-- МЕНЮ ⚙ -->
+<div class="menu-backdrop" id="menu-modal" onclick="if(event.target===this) closeMenu()">
+  <div class="menu-card">
+    <h3>⚙ Мастерская</h3>
+    <button id="menu-mute-btn" onclick="toggleMute()"></button>
+    <button onclick="closeMenu(); openCurrentOutfitNote();">📖 Читать всю историю</button>
+    <button onclick="window.location.href='index.html'">🗼 Вернуться к Маяку</button>
+    <button class="danger" onclick="closeMenu(); resetAll();">🗑️ Сбросить мастерскую</button>
+    <button onclick="exitApp()" style="opacity:.9;">🚪 Выход</button>
+    <button onclick="closeMenu()" style="justify-content:center;opacity:.82;">Закрыть</button>
+  </div>
+</div>
+
+<img id="drag-ghost" class="drag-ghost" alt="" />
+<div id="bead-ghost" class="bead-ghost"></div>
+
+<div class="note-backdrop" id="note-modal">
+  <div class="paper-note" id="paper-note">
+    <h2 id="note-title">📜 Старая записка в выкройке...</h2>
+    <div class="paper-nav-bar">
+      <div class="paper-nav-group">
+        <button id="pn-prev" onclick="stepNotePage(-1)">◀ Назад</button>
+        <span class="paper-counter" id="pn-counter">1 / 1</span>
+        <button id="pn-next" onclick="stepNotePage(1)">Вперёд ▶</button>
+      </div>
+      <div class="paper-nav-group">
+        <button id="pn-up" onclick="scrollNoteBy(-150)">▲ Вверх</button>
+        <button id="pn-down" onclick="scrollNoteBy(150)">▼ Вниз</button>
+      </div>
+    </div>
+    <div class="paper-scroll-body" id="note-body"></div>
+    <div class="paper-actions" id="note-actions"></div>
+  </div>
+</div>
+<script src="scripts/paper_note.js" onerror="/* fallback */"></script>
+<script src="paper_note.js" onerror="/* fallback */"></script>
+<script src="scripts/levels.js" onerror="/* архив маяка */"></script>
+<script src="scripts/dress_data.js" onerror="/* fallback */"></script>
+<script src="dress_data.js" onerror="/* fallback */"></script>
+<script>
+const DEFAULT_TEXTS = {
+  dress1: {
+    noteTitle: '📜 Старая записка в выкройке...',
+    noteShelf: '«Холодными зимними вечерами мне нравилось шить что-то необычное. Когда за окном гуляла метель, я достала из старого шкафа заветные лекала и начала кроить новое платье...»',
+    noteCut: '«Шесть выкроек легли на льняную ткань. Её грубое плетение пахло травами и солнцем — будто лето само попросилось в этот зимний вечер...»',
+    noteSew: '«Стежок за стежком рукава, манжеты и широкая юбка соединились воедино. Но наряду ещё не хватало яркой души — красных нитей и узоров...»',
+    noteEmb: '«Воротник, алые цветы на рукавах и плетёный пояс завершили работу. Это платье я сошью к самой важной встрече — чтобы даже в лютую стужу оно согревало сердце.»',
+    decorNoteTitle: '🌹 Отдельная записка в шкатулке...',
+    decorNote1: '«Среди прочих тканей нашлась красивая роза ручной работы и старинная брошь — их я тоже пришью. Куда же их лучше пришить?»',
+    decorNote2: '«А если добавить россыпь разноцветного блестящего бисера — каждый стежок заиграет на свету, как утренний иней...»',
+    decorNoteHint: 'Перетащи розу, брошь или бисер на платье и нажми «🪡 Вшить бисер» / «Пришить». Чтобы переделать, выбери элемент и нажми 🗑!',
+    storyShelf: 'Нажми на мигающее лекало платья!',
+    storyBlueprint: 'Изучи чертёж и нажми «✂ Раскроить»!',
+    storyDecor: 'Перетащи бисер, розу и брошь на платье, затем утверди наряд!',
+    storyConfirmed: 'Наряд утверждён! Нажми «📦 Вернуться к полке →»!'
+  },
+  dress2: {
+    title: 'Наряд II (соседнее лекало)',
+    blueprintImg: 'images/чертёж2.png',
+    storyShelf: 'На полке замигало соседнее лекало! Нажми на него.',
+    shelfPullText: 'Соседнее лекало выскользнуло из-под ножниц и ленты...',
+    noteTitle: '📜 Записка в соседнем лекале...',
+    noteIntro: '«За выкройкой платья пряталось ещё одно старинное лекало — соседнее. Его мягкие линии обещали совершенно новый наряд...»',
+    blueprintDesc: 'Чертёж второго наряда открыт. Когда выкройки и детали будут добавлены, отсюда начнётся его раскрой!'
+  }
+};
+
+const D = JSON.parse(JSON.stringify(window.DRESS_DATA || {}));
+const T = {
+  dress1: Object.assign({}, DEFAULT_TEXTS.dress1, D.texts?.dress1 || {}),
+  dress2: Object.assign({}, DEFAULT_TEXTS.dress2, D.texts?.dress2 || {})
+};
+
+const IMG_FILES = {
+  polka:'images/polka.jpg',
+  shelf_dress:'images/лекало платья.png',
+  shelf_neighbor:'images/лекало соседнее.png',
+  shelf_scissors:'images/ножницы.png',
+  shelf_tape:'images/лента.png',
+  blueprint:'images/чертёж.png',
+  blueprint2: T.dress2.blueprintImg || 'images/чертёж2.png',
+  bg:'images/фон платья.jpg', fabric:'images/ткань.jpg',
+  dress1:'images/dress_base_1.png', dress2:'images/dress_base_2.png', markers:'images/маркеры.png',
+  raw_bodice:'images/верх корпус.png', raw_skirt:'images/низ юбка.png', raw_sleeveL:'images/левый рукав.png',
+  raw_sleeveR:'images/правый рукав.png', raw_cuffL:'images/левый манжет.png', raw_cuffR:'images/правый манжет.png',
+  ready_bodice:'images/готовый верх корпус.png', ready_skirt:'images/готовая юбка низ.png', ready_sleeveL:'images/готовый левый рукав.png',
+  ready_sleeveR:'images/готовый правый рукав.png', ready_cuffL:'images/готовый левый манжет.png', ready_cuffR:'images/готовый правый манжет.png',
+  pat_bodice:'images/выкройка корпус.png', pat_skirt:'images/выкройка юбка.png', pat_sleeve:'images/выкройка рукав.png', pat_cuff:'images/выкройка манжеты.png',
+  emb_collar:'images/узор воротника.png', emb_placket:'images/узор нагрудный.png', emb_sleeveL:'images/узор рукава левого.png',
+  emb_sleeveR:'images/узор рукава правого.png', emb_wide:'images/узор широкий.png', emb_narrow:'images/узор узкий.png',
+  emb_belt:'images/пояс.png', emb_fringe:'images/бахрома.png',
+  flower:'images/цветок.png', brooch:'images/брошь.png'
+};
+
+function computeShelfTrim(im) {
+  if (im.naturalWidth < 1100 || im.naturalHeight < 700) return;
+  try {
+    const sw = 384, sh = Math.round((im.naturalHeight / im.naturalWidth) * sw);
+    const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0, sw, sh);
+    const data = g.getImageData(0, 0, sw, sh).data;
+    let x1 = sw, y1 = sh, x2 = 0, y2 = 0;
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (data[(y * sw + x) * 4 + 3] > 20) {
+      if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y;
+    }
+    if (x2 > x1 && y2 > y1) {
+      const rx = x1 / sw, ry = y1 / sh, rw = (x2 - x1 + 1) / sw, rh = (y2 - y1 + 1) / sh;
+      im._trim = { sx: rx * im.naturalWidth, sy: ry * im.naturalHeight, sw: rw * im.naturalWidth, sh: rh * im.naturalHeight, cx: (rx + rw / 2) * 760, cy: (ry + rh / 2) * 520, cw: rw * 760, ch: rh * 520 };
+    }
+  } catch {}
+}
+
+const IMGS = {};
+for (const [k, src] of Object.entries(IMG_FILES)) {
+  const im = new Image();
+  im.onload = () => { if (k.startsWith('shelf_')) computeShelfTrim(im); };
+  im.src = src;
+  im.onerror = () => { if (im.src.includes('images/')) im.src = src.replace('images/', ''); };
+  IMGS[k] = im;
+}
+
+// === МУЗЫКА ===
+let muted = false;
+const MASTER_TRACKS = ['audio/master.mp3', 'sounds/master.mp3', 'master.mp3'];
+let masterTrackIdx = 0;
+const AUDIO_MASTER = new Audio(MASTER_TRACKS[0]);
+AUDIO_MASTER.loop = true; AUDIO_MASTER.preload = 'auto';
+AUDIO_MASTER.onerror = () => {
+  masterTrackIdx++;
+  if (masterTrackIdx < MASTER_TRACKS.length) { AUDIO_MASTER.src = MASTER_TRACKS[masterTrackIdx]; if (!muted) AUDIO_MASTER.play().catch(() => {}); }
+};
+function syncMuteUI() {
+  const b = document.getElementById('menu-mute-btn');
+  if (b) b.textContent = muted ? '🔇 Звук и музыка: ВЫКЛ' : '🔊 Звук и музыка: ВКЛ';
+}
+function updateMasterMusic() {
+  syncMuteUI();
+  if (muted) { if (!AUDIO_MASTER.paused) AUDIO_MASTER.pause(); return; }
+  AUDIO_MASTER.volume = 0.45;
+  if (AUDIO_MASTER.paused) { const p = AUDIO_MASTER.play(); if (p && p.catch) p.catch(() => {}); }
+}
+function toggleMute() { muted = !muted; updateMasterMusic(); }
+
+let audioCtx = null;
+function playTone(f, d, t = 'sine', v = .07, s = null) {
+  if (muted) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+  if (s) o.frequency.exponentialRampToValueAtTime(s, audioCtx.currentTime + d);
+  g.gain.setValueAtTime(v, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + d);
+  o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + d);
+}
+function unlockMasterAudio() {
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  if (!muted && AUDIO_MASTER.paused) updateMasterMusic();
+}
+['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(ev => window.addEventListener(ev, unlockMasterAudio, { passive: true }));
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn || btn.getAttribute('onclick')?.includes('tryCut')) return;
+  playTone(340, .05, 'triangle', .06, 230);
+});
+
+function openMenu() { syncMuteUI(); document.getElementById('menu-modal').classList.add('show'); }
+function closeMenu() { document.getElementById('menu-modal').classList.remove('show'); }
+function exitApp() {
+  closeMenu();
+  try {
+    if (window.Capacitor?.Plugins?.App?.exitApp) { window.Capacitor.Plugins.App.exitApp(); return; }
+    if (navigator.app?.exitApp) { navigator.app.exitApp(); return; }
+  } catch {}
+  window.location.href = 'index.html';
+}
+
+const BEAD_PALETTE = [
+  { id:'gold', name:'Золото', color:'#ffe875', rim:'#b88318' },
+  { id:'ruby', name:'Рубин', color:'#ff4d6d', rim:'#8c0020' },
+  { id:'amber', name:'Янтарь', color:'#ff9838', rim:'#9c4100' },
+  { id:'pearl', name:'Жемчуг', color:'#fff6df', rim:'#bfa575' },
+  { id:'sapphire', name:'Сапфир', color:'#70d6ff', rim:'#116b9c' },
+  { id:'emerald', name:'Изумруд', color:'#5ef5a8', rim:'#0d7a45' },
+  { id:'amethyst', name:'Аметист', color:'#d28eff', rim:'#6b249e' },
+  { id:'rose', name:'Кварц', color:'#ff9ebb', rim:'#9e3558' },
+  { id:'silver', name:'Лёд', color:'#dff0ff', rim:'#6a8aa8' },
+  { id:'garnet', name:'Гранат', color:'#d91e49', rim:'#5e0016' }
+];
+
+let toastT = null;
+function showToast(m) { const el = document.getElementById('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600); }
+
+const CUT_RULES = D.cutRules || { minIoU: 70, minAsp: 68, minEdge: 50, minScore: 68 };
+const PARTS = D.parts || [];
+const LAYOUT_SCALE = 0.84;
+const PORTRAIT_LAY = {
+  bodice:  { x: 230, y: 112, w: 156, h: 156 },
+  sleeveL: { x: 82,  y: 125, w: 116, h: 176 },
+  sleeveR: { x: 378, y: 125, w: 116, h: 176 },
+  skirt:   { x: 230, y: 350, w: 268, h: 242 },
+  cuffL:   { x: 105, y: 525, w: 96,  h: 60  },
+  cuffR:   { x: 355, y: 525, w: 96,  h: 60  }
+};
+PARTS.forEach(p => {
+  const end = p.sewEnd || p.lay;
+  p.fixedW = end.w; p.fixedH = end.h;
+  p.layBox = PORTRAIT_LAY[p.id] || { x: 230, y: 290, w: Math.round(end.w * 0.85), h: Math.round(end.h * 0.85) };
+  if (p.id === 'bodice') p.sewOffset = { dx: 0, dy: 0 };
+  else if (p.id === 'skirt') p.sewOffset = { dx: 0, dy: 44 };
+  else if (p.id === 'sleeveL') p.sewOffset = { dx: -26, dy: 16 };
+  else if (p.id === 'sleeveR') p.sewOffset = { dx: 26, dy: 16 };
+  else if (p.id === 'cuffL') p.sewOffset = { dx: -12, dy: 38 };
+  else if (p.id === 'cuffR') p.sewOffset = { dx: 12, dy: 38 };
+  else p.sewOffset = { dx: 0, dy: 0 };
+});
+const partById = id => PARTS.find(q => q.id === id);
+const cuffLEnd = partById('cuffL')?.sewEnd || { x: 204, y: 251 };
+const cuffREnd = partById('cuffR')?.sewEnd || { x: 550, y: 256 };
+const SEAM_LINES = [
+  { id:'cL', part:'cuffL', parent:'sleeveL', label:'Левый манжет', x1:cuffLEnd.x - 22, y1:cuffLEnd.y - 14, x2:cuffLEnd.x + 22, y2:cuffLEnd.y + 4, done:false },
+  { id:'cR', part:'cuffR', parent:'sleeveR', label:'Правый манжет', x1:cuffREnd.x - 22, y1:cuffREnd.y + 4, x2:cuffREnd.x + 22, y2:cuffREnd.y - 14, done:false },
+  { id:'sL', part:'sleeveL', parent:'bodice', label:'Левая пройма', x1:306, y1:107, x2:286, y2:177, done:false },
+  { id:'sR', part:'sleeveR', parent:'bodice', label:'Правая пройма', x1:454, y1:107, x2:474, y2:177, done:false },
+  { id:'sk', part:'skirt', parent:'bodice', label:'Шов юбки (талия)', x1:315, y1:225, x2:450, y2:225, done:false }
+];
+if (Array.isArray(D.seams)) {
+  D.seams.forEach(ds => {
+    if (ds.id === 'cL' || ds.id === 'cR') return;
+    const s = SEAM_LINES.find(q => q.id === ds.id);
+    if (s && ds.x && ds.y) { const dx = ds.x - (s.x1 + s.x2)/2, dy = ds.y - (s.y1 + s.y2)/2; s.x1 += dx; s.x2 += dx; s.y1 += dy; s.y2 += dy; }
+  });
+}
+
+const DRECT1 = D.dress1Rect || { x:185, y:20, w:390, h:480 };
+const DRECT2 = D.dress2Rect || { x:185, y:20, w:390, h:480 };
+const EMB_ITEMS = (D.embItems || []).map(e => ({ ...e, done:false }));
+
+let screen = 'shelf', shelfOutfitIdx = 0, outfit1Confirmed = false, shelfAnim = null;
+let decorTab = 'beads'; // beads | items | emb
+let blinkItemsTab = false, blinkBeadsTab = false, beadsRemindedOnce = false;
+let cutDone = { bodice:false, skirt:false, sleeveL:false, sleeveR:false, cuffL:false, cuffR:false };
+let activePart = null, userStroke = [], isDrawing = false, flashHintUntil = 0;
+let scissorAnim = null, cutAnimStart = 0;
+let seamProgress = { cL:0, cR:0, sL:0, sR:0, sk:0 };
+let activeSewSeam = null, sewFurthestA = 0, sewFurthestB = 0, sewCurProj = 0, sewLastTick = -1, hoverSewSeam = null;
+let sewDragDist = 0, sewStartPt = null;
+let activeEmb = EMB_ITEMS[0]?.id || 'collar', dragEmb = null, noteOpenedAt = 0, sparks = [];
+let flowerDecor = { placed: false, sewn: false, u: 0.5, v: 0.36 };
+let broochDecor = { placed: false, sewn: false, u: 0.5, v: 0.16 };
+let dressBeads = [], selectedDecor = null, activeBeadKind = BEAD_PALETTE[0].id, dragOverlayItem = null;
+let view = { zoom: 1, panX: 0, panY: 0 };
+
+const LIGHTHOUSE_SAVE_KEY = 'lighthouse_realart_v8';
+const DRESS_SAVE_KEY = 'dress_workshop_v4';
+function saveDress() {
+  try {
+    localStorage.setItem(DRESS_SAVE_KEY, JSON.stringify({
+      screen: (screen==='cut'||screen==='cut_anim'||screen==='cut_preview') ? 'layout' : screen,
+      shelfOutfitIdx, outfit1Confirmed, cutDone,
+      seams: SEAM_LINES.map(s => s.done), emb: EMB_ITEMS.map(e => e.done),
+      flowerDecor, broochDecor, dressBeads
+    }));
+  } catch {}
+}
+function loadDress() {
+  try {
+    const raw = localStorage.getItem(DRESS_SAVE_KEY); if (!raw) return;
+    const d = JSON.parse(raw);
+    if (typeof d.shelfOutfitIdx === 'number') shelfOutfitIdx = d.shelfOutfitIdx;
+    if (d.outfit1Confirmed) outfit1Confirmed = true;
+    if (d.cutDone) cutDone = d.cutDone;
+    if (Array.isArray(d.seams)) SEAM_LINES.forEach((s,i) => { if (d.seams[i]) { s.done = true; seamProgress[s.id] = 1; } });
+    if (Array.isArray(d.emb)) EMB_ITEMS.forEach((e,i) => { if (d.emb[i]) e.done = true; });
+    if (d.flowerDecor) flowerDecor = d.flowerDecor;
+    if (d.broochDecor) broochDecor = d.broochDecor;
+    if (Array.isArray(d.dressBeads)) dressBeads = d.dressBeads.map(b => ({ ...b, sewn: !!b.sewn }));
+    if (d.screen && d.screen !== 'cut' && d.screen !== 'cut_anim' && d.screen !== 'cut_preview') screen = (d.screen === 'done') ? 'decor' : d.screen;
+  } catch {}
+}
+
+function resetAll() {
+  localStorage.removeItem(DRESS_SAVE_KEY);
+  screen = 'shelf'; shelfOutfitIdx = 0; outfit1Confirmed = false; shelfAnim = null;
+  cutDone = { bodice:false, skirt:false, sleeveL:false, sleeveR:false, cuffL:false, cuffR:false };
+  SEAM_LINES.forEach(s => { s.done = false; seamProgress[s.id] = 0; });
+  EMB_ITEMS.forEach(e => e.done = false);
+  flowerDecor = { placed: false, sewn: false, u: 0.5, v: 0.36 };
+  broochDecor = { placed: false, sewn: false, u: 0.5, v: 0.16 };
+  dressBeads = []; selectedDecor = null; resetView(true);
+  activePart = null; userStroke = []; isDrawing = false; flashHintUntil = 0; scissorAnim = null;
+  activeSewSeam = null; hoverSewSeam = null; activeEmb = EMB_ITEMS[0]?.id || 'collar';
+  dragEmb = null; dragOverlayItem = null; sparks = [];
+  blinkItemsTab = false; blinkBeadsTab = false; beadsRemindedOnce = false;
+  closeNote(true); updateUI();
+}
+
+// === АДАПТИВНАЯ ПОРТРЕТНАЯ КАМЕРА (760x520 ВНУТРИ -> ОБРЕЗКА ПОД КРУПНЫЙ ПОРТРЕТНЫЙ ЭКРАН) ===
+const can = document.getElementById('main'), ctx = can.getContext('2d');
+function getViewportTransform() {
+  if (screen === 'shelf') return { w: 388, h: 502, ox: 8, oy: 9 };
+  if (screen === 'blueprint' || screen === 'blueprint2' || screen === 'layout') return { w: 460, h: 580, ox: 0, oy: 0 };
+  if (screen === 'sew') return { w: 500, h: 550, ox: 130, oy: -15 };
+  if (screen === 'emb' || screen === 'decor' || screen === 'done') return { w: 450, h: 510, ox: 155, oy: 5 };
+  if (screen === 'cut' || screen === 'cut_anim' || screen === 'cut_preview') return { w: 480, h: 500, ox: 140, oy: 10 };
+  return { w: 760, h: 520, ox: 0, oy: 0 };
+}
+function fitCanvas() {
+  const vp = getViewportTransform();
+  if (can.width !== vp.w || can.height !== vp.h) { can.width = vp.w; can.height = vp.h; }
+  const box = document.getElementById('cbox'), mw = box.clientWidth - 6, mh = box.clientHeight - 6;
+  if (mw <= 0 || mh <= 0) return;
+  const r = can.width / can.height; let w = mw, h = mw / r; if (h > mh) { h = mh; w = mh * r; }
+  can.style.width = Math.floor(w) + 'px'; can.style.height = Math.floor(h) + 'px';
+}
+if (window.ResizeObserver) new ResizeObserver(fitCanvas).observe(document.getElementById('cbox'));
+window.addEventListener('resize', fitCanvas);
+
+// === ЕДИНАЯ КНИГА ИСТОРИИ ===
+let readerPages = [], readerPageIdx = 0, readerActionMode = 'default';
+function buildAllStoryPages(highlightStage = 0) {
+  const pages = [];
+  try {
+    const rawL = localStorage.getItem(LIGHTHOUSE_SAVE_KEY), ld = rawL ? JSON.parse(rawL) : null;
+    const solvedSet = new Set(Array.isArray(ld?.solved) ? ld.solved : []), placedMap = ld?.placedBeads || {}, gd = window.GAME_DATA;
+    if (ld || (gd && Array.isArray(gd.chapters))) {
+      pages.push({ key: 'attic_intro', title: '📜 Чердак маяка — Найденная записка', html: `<p class="paper-line">«На чердаке дедушкиного маяка ты обнаружила старый сундук, а внутри — отдельные части гобеленов...»</p><p class="paper-line">«Но почему они разорваны? Может, сложив и сшив их, я смогу узнать их историю?»</p>` });
+    }
+    if (gd && Array.isArray(gd.chapters) && Array.isArray(gd.levels)) {
+      gd.chapters.forEach((chap, ci) => {
+        const chLevels = gd.levels.map((l, i) => ({ l, i })).filter(o => o.l.chapter === ci);
+        const anySolved = chLevels.some(o => solvedSet.has(o.i)), allSolved = chLevels.length === 0 ? !!ld?.endingReached : chLevels.every(o => solvedSet.has(o.i)), placed = (placedMap[ci]?.length || 0);
+        if (!anySolved && placed === 0 && !(chap.isEnding && ld?.endingReached)) return;
+        let html = '';
+        if (chap.introQuote) html += `<p class="paper-line quote">${chap.introQuote}</p>`;
+        chLevels.forEach(({ l, i }) => { if (solvedSet.has(i) && l.albumLine) html += `<p class="paper-line">✦ ${l.albumLine}</p>`; });
+        if (allSolved && chap.epilogue) html += `<p class="paper-line epi">${chap.epilogue}</p>`;
+        if (placed >= chap.beadsTotal && chap.secretText) html += `<p class="paper-line secret-line">${chap.secretText}</p>`;
+        pages.push({ key: `chap_${ci}`, title: `📜 ${chap.albumTitle}`, html });
+      });
+    }
+    if (ld?.endingReached) {
+      pages.push({ key: 'attic_ending', title: '📜 Чердак маяка — После гобеленов', html: `<p class="paper-line">«Жаль, но история на гобеленах не дала нам ответов на всё, что произошло здесь...»</p><p class="paper-line">«Надо посмотреть — может, что-то найдётся на чердаке ещё?»</p>` });
+    }
+  } catch {}
+
+  const cutCnt = Object.values(cutDone).filter(Boolean).length, sewCnt = SEAM_LINES.filter(s => s.done).length, embCnt = EMB_ITEMS.filter(e => e.done).length;
+  let dress1Html = `<p class="paper-line ${highlightStage===0?'new-line':''}">${T.dress1.noteShelf}</p>`;
+  dress1Html += cutCnt >= 6 ? `<p class="paper-line ${highlightStage===1?'new-line':''}">${T.dress1.noteCut}</p>` : `<p class="paper-line locked">🔒 Продолжение откроется, когда выкроишь все детали (${cutCnt}/6)...</p>`;
+  dress1Html += sewCnt >= 5 ? `<p class="paper-line ${highlightStage===2?'new-line':''}">${T.dress1.noteSew}</p>` : `<p class="paper-line locked">🔒 Следующая часть откроется после сшивания всех швов (${sewCnt}/5)...</p>`;
+  dress1Html += embCnt >= EMB_ITEMS.length ? `<p class="paper-line ${highlightStage===3?'new-line':''}"><b>${T.dress1.noteEmb}</b></p>` : `<p class="paper-line locked">🔒 Финал истории проявится после завершения всей вышивки (${embCnt}/${EMB_ITEMS.length})...</p>`;
+  pages.push({ key: 'workshop_dress1', title: T.dress1.noteTitle, html: dress1Html });
+
+  if (embCnt >= EMB_ITEMS.length || screen === 'decor' || screen === 'blueprint2' || shelfOutfitIdx >= 1) {
+    pages.push({ key: 'workshop_decor', title: T.dress1.decorNoteTitle, html: `<p class="paper-line new-line">${T.dress1.decorNote1}</p><p class="paper-line">${T.dress1.decorNote2}</p><p class="paper-line" style="font-size:clamp(14px,1.7vw,17px);color:#5c3d1e;"><i>${T.dress1.decorNoteHint}</i></p>` });
+  }
+  if (shelfOutfitIdx >= 1 || screen === 'blueprint2') {
+    pages.push({ key: 'workshop_dress2', title: T.dress2.noteTitle, html: `<p class="paper-line new-line">${T.dress2.noteIntro}</p><p class="paper-line" style="font-size:clamp(14px,1.7vw,17px);color:#5c3d1e;"><i>${T.dress2.blueprintDesc}</i></p>` });
+  }
+  return pages;
+}
+
+function scrollNoteBy(dy) { if (window.PaperNote) { PaperNote.scrollBy(dy); playTone(360, .03, 'triangle', .03); } }
+function stepNotePage(delta) { if (window.PaperNote) PaperNote.stepPage(delta); }
+
+function getWorkshopActionHtml(highlightStage = 0) {
+  if (readerActionMode === 'decor') return `<button class="gold" onclick="closeNote(true);">✨ Выбрать место на платье →</button>`;
+  if (readerActionMode === 'outfit2') return `<button class="gold" onclick="closeNote(true);">✦ Осмотреть полку →</button>`;
+  let btnLbl = 'Продолжить →', nextAction = `closeNote(true);`;
+  if (screen === 'shelf' && !shelfAnim && shelfOutfitIdx === 0) { btnLbl = '✦ Начать работу с полки'; nextAction = `closeNote(true);`; }
+  else if (highlightStage === 1) { btnLbl = '✦ Перейти к сшиванию швов →'; nextAction = `closeNote(true);screen='sew';updateUI();`; }
+  else if (highlightStage === 2) { btnLbl = '✨ Перейти к вышивке →'; nextAction = `closeNote(true);screen='emb';updateUI();`; }
+  else if (highlightStage === 3) { btnLbl = '🌹 Украсить розой, брошью и бисером →'; nextAction = `closeNote(true, ()=>enterDecorMode(true));`; }
+  return `<button class="primary" onclick="${nextAction}">${btnLbl}</button>`;
+}
+
+function openPaperNoteByKey(key, mode = 'default', highlightStage = 0) {
+  noteOpenedAt = Date.now();
+  readerActionMode = mode;
+  readerPages = buildAllStoryPages(highlightStage);
+  const idx = readerPages.findIndex(p => p.key === key);
+  readerPageIdx = idx >= 0 ? idx : Math.max(0, readerPages.length - 1);
+
+  PaperNote.open({
+    pages: readerPages,
+    pageIdx: readerPageIdx,
+    isMuted: () => muted,
+    onPageChange: (i, d) => { readerPageIdx = i; playTone(d < 0 ? 340 : 420, .06, 'triangle', .04); },
+    onBackdropClick: () => closeNote(false),
+    renderActions: () => getWorkshopActionHtml(highlightStage)
+  });
+  playTone(420, .14, 'triangle', .04, 280);
+}
+function openCurrentOutfitNote() {
+  if (screen === 'blueprint2' || (screen === 'shelf' && shelfOutfitIdx === 1)) openOutfit2Note();
+  else if (screen === 'decor') openDecorNote(); else openNote();
+}
+function openNote(highlightStage = 0) { openPaperNoteByKey('workshop_dress1', 'default', highlightStage); }
+function openDecorNote() { openPaperNoteByKey('workshop_decor', 'decor', 0); }
+function openOutfit2Note() { openPaperNoteByKey('workshop_dress2', 'outfit2', 0); }
+function enterDecorMode(showNote = false) { screen = 'decor'; updateUI(); if (showNote) setTimeout(() => openDecorNote(), 120); }
+function closeNote(force = false, onDone = null) {
+  if (!window.PaperNote || !PaperNote.isOpen()) { if (onDone) onDone(); return; }
+  if (!force && PaperNote.getAgeMs() < 350) return;
+  PaperNote.close(onDone);
+}
+
+function openCurrentOutfitNote() {
+  if (screen === 'blueprint2' || (screen === 'shelf' && shelfOutfitIdx === 1)) openOutfit2Note();
+  else if (screen === 'decor') openDecorNote(); else openNote();
+}
+function openNote(highlightStage = 0) { openPaperNoteByKey('workshop_dress1', 'default', highlightStage); }
+function openDecorNote() { openPaperNoteByKey('workshop_decor', 'decor', 0); }
+function openOutfit2Note() { openPaperNoteByKey('workshop_dress2', 'outfit2', 0); }
+
+
+// === КАМЕРА ЗУМА ===
+function clampView() {
+  view.zoom = Math.max(1, Math.min(4.2, view.zoom));
+  const maxP = 210 * view.zoom;
+  view.panX = Math.max(-maxP, Math.min(maxP, view.panX)); view.panY = Math.max(-maxP, Math.min(maxP, view.panY));
+  const zb = document.getElementById('zoom-badge'); if (zb) zb.textContent = view.zoom.toFixed(1).replace(/\.0$/, '') + '×';
+}
+function zoomAt(factor, cx = 380, cy = 260) {
+  const oldZ = view.zoom, newZ = Math.max(1, Math.min(4.2, oldZ * factor));
+  const wx = 380 + (cx - 380 - view.panX) / oldZ, wy = 260 + (cy - 260 - view.panY) / oldZ;
+  view.zoom = newZ; view.panX = cx - 380 - (wx - 380) * newZ; view.panY = cy - 260 - (wy - 260) * newZ; clampView();
+}
+function zoomStep(factor) { zoomAt(factor, 380, 260); }
+function resetView(silent = false) { view.zoom = 1; view.panX = 0; view.panY = 0; clampView(); if (!silent) showToast('Вид платья возвращён на место'); }
+function canvasToDressWorld(lx, ly) {
+  const wx = 380 + (lx - 380 - view.panX) / view.zoom, wy = 260 + (ly - 260 - view.panY) / view.zoom;
+  return { wx, wy, u: (wx - DRECT2.x) / DRECT2.w, v: (wy - DRECT2.y) / DRECT2.h };
+}
+
+// === ВЫРЕЗКА ===
+function rasterizePoly(pts, W = 64) {
+  const off = document.createElement('canvas'); off.width = W; off.height = W; const c = off.getContext('2d');
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  for (const [x,y] of pts) { minX = Math.min(minX,x); minY = Math.min(minY,y); maxX = Math.max(maxX,x); maxY = Math.max(maxY,y); }
+  const bw = Math.max(1e-4, maxX - minX), bh = Math.max(1e-4, maxY - minY), sc = (W - 10) / Math.max(bw, bh), ox = (W - bw * sc) / 2, oy = (W - bh * sc) / 2;
+  c.fillStyle = '#fff'; c.beginPath(); pts.forEach(([x,y], i) => { const px = ox + (x - minX) * sc, py = oy + (y - minY) * sc; i === 0 ? c.moveTo(px,py) : c.lineTo(px,py); }); c.closePath(); c.fill();
+  const d = c.getImageData(0,0,W,W).data, m = new Uint8Array(W * W); for (let i = 0; i < W * W; i++) m[i] = d[i*4] > 127 ? 1 : 0;
+  return { mask:m, bw, bh };
+}
+function distToEdges(px, py, poly) {
+  let b = 1e9;
+  for (let i = 0; i < poly.length; i++) {
+    const [x1,y1] = poly[i], [x2,y2] = poly[(i+1)%poly.length], dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+    let t = l2 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+    b = Math.min(b, Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)));
+  }
+  return b;
+}
+function evaluateCut(strokePts, targetPoly) {
+  if (strokePts.length < 10) return { ok:false, msg:'Слишком короткий контур!' };
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  for (const [x,y] of strokePts) { minX = Math.min(minX,x); minY = Math.min(minY,y); maxX = Math.max(maxX,x); maxY = Math.max(maxY,y); }
+  const uw = maxX - minX, uh = maxY - minY;
+  if (uw < 50 && uh < 50) return { ok:false, msg:'Нарисуй деталь крупнее на ткани!' };
+  if (Math.hypot(strokePts[0][0] - strokePts[strokePts.length-1][0], strokePts[0][1] - strokePts[strokePts.length-1][1]) > Math.max(uw, uh) * 0.45)
+    return { ok:false, msg:'Сомкни линию выреза в замкнутый контур!' };
+  const A = rasterizePoly(strokePts), B = rasterizePoly(targetPoly);
+  const asp = Math.round(Math.min((A.bw / A.bh) / (B.bw / B.bh), (B.bw / B.bh) / (A.bw / A.bh)) * 100);
+  if (asp < CUT_RULES.minAsp) return { ok:false, msg:`Пропорции (${asp}%) не совпадают с выкройкой!` };
+  let inter = 0, uni = 0; for (let i = 0; i < A.mask.length; i++) { if (A.mask[i] || B.mask[i]) uni++; if (A.mask[i] && B.mask[i]) inter++; }
+  const iou = Math.round((uni ? inter / uni : 0) * 100);
+  let tMinX = 1e9, tMinY = 1e9, tMaxX = -1e9, tMaxY = -1e9;
+  for (const [x,y] of targetPoly) { tMinX = Math.min(tMinX,x); tMinY = Math.min(tMinY,y); tMaxX = Math.max(tMaxX,x); tMaxY = Math.max(tMaxY,y); }
+  let cp = 0;
+  for (const [sx,sy] of strokePts) { const nx = tMinX + ((sx - minX) / uw) * (tMaxX - tMinX), ny = tMinY + ((sy - minY) / uh) * (tMaxY - tMinY); if (distToEdges(nx,ny,targetPoly) < 0.13) cp++; }
+  const edge = Math.round((cp / strokePts.length) * 100), score = Math.round(iou * 0.65 + edge * 0.35);
+  const ok = asp >= CUT_RULES.minAsp && iou >= CUT_RULES.minIoU && edge >= CUT_RULES.minEdge && score >= CUT_RULES.minScore;
+  return { ok, msg: ok ? `Точный крой (${score}%)!` : `Не та форма (${score}%) — повтори контур выкройки!` };
+}
+
+function buildPolyPathPoints(poly, cx, cy, boxSize) {
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  for (const [x,y] of poly) { minX = Math.min(minX,x); minY = Math.min(minY,y); maxX = Math.max(maxX,x); maxY = Math.max(maxY,y); }
+  const pw = maxX - minX, ph = maxY - minY, sc = boxSize / Math.max(pw, ph), ox = cx - (pw * sc)/2, oy = cy - (ph * sc)/2;
+  const pts = poly.map(([x,y]) => ({ x: ox + (x - minX) * sc, y: oy + (y - minY) * sc }));
+  pts.push({ x: pts[0].x, y: pts[0].y });
+  return pts;
+}
+function startScissorCuttingAnim(poly) {
+  const pts = buildPolyPathPoints(poly, 380, 260, 390), segLens = []; let totalLen = 0;
+  for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i+1].x - pts[i].x, pts[i+1].y - pts[i].y); segLens.push(l); totalLen += l; }
+  const initAngle = pts.length > 1 ? Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) : 0;
+  scissorAnim = { start: performance.now(), duration: 1250, pts, segLens, totalLen, lastSnip: 0, smoothAngle: initAngle };
+  screen = 'cut_anim'; updateUI();
+}
+function tryCut() {
+  if (!activePart) return;
+  const res = evaluateCut(userStroke, activePart.poly);
+  if (res.ok) { playTone(580, .14, 'sine', .07, 920); showToast(`✂ ${res.msg}`); startScissorCuttingAnim(activePart.poly); }
+  else { playTone(170, .16, 'sawtooth', .05); showToast(res.msg); userStroke = []; flashHintUntil = performance.now() + 1900; }
+}
+function finishCutPiece() {
+  if (!activePart) return;
+  playTone(560, .11, 'sine', .07, 840); cutDone[activePart.id] = true; userStroke = []; activePart = null;
+  if (Object.values(cutDone).every(Boolean)) { screen = 'sew'; updateUI(); openNote(1); }
+  else { screen = 'layout'; updateUI(); }
+}
+function tracePolyCentered(c, poly, cx, cy, boxSize) {
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  for (const [x,y] of poly) { minX = Math.min(minX,x); minY = Math.min(minY,y); maxX = Math.max(maxX,x); maxY = Math.max(maxY,y); }
+  const pw = maxX - minX, ph = maxY - minY, sc = boxSize / Math.max(pw, ph), ox = cx - (pw * sc)/2, oy = cy - (ph * sc)/2;
+  c.beginPath(); poly.forEach(([x,y], i) => { const px = ox + (x - minX) * sc, py = oy + (y - minY) * sc; i === 0 ? c.moveTo(px,py) : c.lineTo(px,py); }); c.closePath();
+}
+function drawImgBox(c, im, cx, cy, w, h) {
+  if (!im || !im.complete || im.naturalWidth <= 0) return false;
+  const ar = im.naturalWidth / im.naturalHeight; let dw = w, dh = w / ar; if (dh > h) { dh = h; dw = h * ar; }
+  c.drawImage(im, cx - dw/2, cy - dh/2, dw, dh); return true;
+}
+
+// === ПОЛКА ===
+function drawShelfSprite(c, im, fallbackSpec, dx, dy, dScale, dRot, glowAlpha = 0) {
+  if (!im || !im.complete || im.naturalWidth <= 0) return;
+  let cx, cy, w, h, sx = 0, sy = 0, sw = im.naturalWidth, sh = im.naturalHeight;
+  if (im._trim) { cx = im._trim.cx; cy = im._trim.cy; w = im._trim.cw; h = im._trim.ch; sx = im._trim.sx; sy = im._trim.sy; sw = im._trim.sw; sh = im._trim.sh; }
+  else { cx = fallbackSpec.x; cy = fallbackSpec.y; const ar = im.naturalWidth / im.naturalHeight; w = fallbackSpec.w; h = w / ar; if (h > fallbackSpec.h) { h = fallbackSpec.h; w = h * ar; } }
+  c.save(); c.translate(cx + dx, cy + dy); c.rotate(dRot); c.scale(dScale, dScale);
+  if (glowAlpha > 0.02) { c.shadowColor = `rgba(255, 224, 110, ${glowAlpha})`; c.shadowBlur = 18 + glowAlpha * 14; }
+  else if (dScale > 1.03) { c.shadowColor = 'rgba(0, 0, 0, 0.72)'; c.shadowBlur = 22; c.shadowOffsetY = 8; }
+  c.drawImage(im, sx, sy, sw, sh, -w / 2, -h / 2, w, h); c.restore();
+}
+// Подстройка позиций на полке (dx — вправо/влево, dy — вниз/вверх: больше = ниже)
+const SHELF_TWEAK = {
+  dress:    { dx: 0,  dy: 40 }, // <-- мигающее лекало платья (подкрути dy, если нужно ещё ниже)
+  neighbor: { dx: 0,  dy: 0  }, // <-- второе (соседнее) лекало
+  scissors: { dx: 8,  dy: 14 },
+  tape:     { dx: 26, dy: 28 }
+};
+
+function renderShelf(now, t) {
+  if (IMGS.polka.complete && IMGS.polka.naturalWidth > 0) ctx.drawImage(IMGS.polka, 0, 0, 760, 520);
+  const hasLayers = IMGS.shelf_dress.complete && IMGS.shelf_dress.naturalWidth > 0;
+  let k = 0;
+  if (shelfAnim) {
+    const raw = Math.min(1, (now - shelfAnim.start) / shelfAnim.duration); k = 1 - Math.pow(1 - raw, 3);
+    if (raw >= 1) { const targetOutfit = shelfAnim.outfit; shelfAnim = null; screen = (targetOutfit === 1) ? 'blueprint2' : 'blueprint'; updateUI(); playTone(640, .14, 'sine', .07, 940); return; }
+  }
+  const pushK = Math.min(1, k * 1.15), focusK = Math.max(0, Math.min(1, (k - 0.06) / 0.94)), glowPulse = shelfAnim ? 0 : (0.45 + 0.55 * Math.sin(t * 4.5));
+  if (hasLayers) {
+    const specDress = { x: 182, y: 266, w: 146, h: 245 },
+          specNeighbor = { x: 242, y: 312, w: 112, h: 210 },
+          specScissors = { x: 168, y: 414, w: 168, h: 72 },
+          specTape = { x: 230, y: 414, w: 185, h: 95 };
+    if (shelfOutfitIdx === 0) {
+      const drawDress = () => drawShelfSprite(ctx, IMGS.shelf_dress, specDress, SHELF_TWEAK.dress.dx + 20 * focusK, SHELF_TWEAK.dress.dy - 18 * focusK, 1 + 0.27 * focusK, 0.13 * focusK, shelfAnim ? 0.55 * (1 - focusK * 0.5) : glowPulse);
+      const drawOthers = () => {
+        drawShelfSprite(ctx, IMGS.shelf_neighbor, specNeighbor, SHELF_TWEAK.neighbor.dx + 28 * pushK, SHELF_TWEAK.neighbor.dy + 12 * pushK, 1, 0.19 * pushK, 0);
+        drawShelfSprite(ctx, IMGS.shelf_scissors, specScissors, SHELF_TWEAK.scissors.dx - 14 * pushK, SHELF_TWEAK.scissors.dy + 14 * pushK, 1, -0.09 * pushK, 0);
+        drawShelfSprite(ctx, IMGS.shelf_tape, specTape, SHELF_TWEAK.tape.dx + 14 * pushK, SHELF_TWEAK.tape.dy + 22 * pushK, 1, 0.08 * pushK, 0);
+      };
+      if (focusK < 0.14) { drawDress(); drawOthers(); } else { drawOthers(); drawDress(); }
+    } else {
+      const drawNeighbor = () => drawShelfSprite(ctx, IMGS.shelf_neighbor, specNeighbor, SHELF_TWEAK.neighbor.dx - 34 * focusK, SHELF_TWEAK.neighbor.dy - 48 * focusK, 1 + 0.28 * focusK, -0.08 * focusK, shelfAnim ? 0.55 * (1 - focusK * 0.5) : glowPulse);
+      const drawOthers = () => {
+        drawShelfSprite(ctx, IMGS.shelf_dress, specDress, SHELF_TWEAK.dress.dx - 34 * pushK, SHELF_TWEAK.dress.dy + 14 * pushK, 1, -0.14 * pushK, 0);
+        drawShelfSprite(ctx, IMGS.shelf_scissors, specScissors, SHELF_TWEAK.scissors.dx - 18 * pushK, SHELF_TWEAK.scissors.dy + 18 * pushK, 1, -0.11 * pushK, 0);
+        drawShelfSprite(ctx, IMGS.shelf_tape, specTape, SHELF_TWEAK.tape.dx + 16 * pushK, SHELF_TWEAK.tape.dy + 24 * pushK, 1, 0.10 * pushK, 0);
+      };
+      if (focusK < 0.14) { drawNeighbor(); drawOthers(); } else { drawOthers(); drawNeighbor(); }
+    }
+  } else {
+    const p = 0.45 + 0.55 * Math.sin(t * 4.5);
+    ctx.save(); ctx.strokeStyle = `rgba(255,224,115,${p})`; ctx.lineWidth = 4; ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 16;
+    if (shelfOutfitIdx === 0) { ctx.beginPath(); ctx.moveTo(132,140); ctx.lineTo(222,126); ctx.lineTo(255,345); ctx.lineTo(156,375); ctx.closePath(); }
+    else { ctx.beginPath(); ctx.moveTo(195,195); ctx.lineTo(295,215); ctx.lineTo(288,415); ctx.lineTo(190,400); ctx.closePath(); }
+    ctx.stroke(); ctx.fillStyle = `rgba(255,224,115,${0.12*p})`; ctx.fill(); ctx.restore();
+  }
+  if (!shelfAnim) {
+    ctx.save(); ctx.fillStyle = `rgba(255, 236, 155, ${0.75 + 0.25 * Math.sin(t * 4.5)})`;
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 6;
+    ctx.fillText(shelfOutfitIdx === 0 ? '✨ Нажми на мигающее лекало платья!' : '✨ Нажми на мигающее соседнее лекало!', 202, 74); ctx.restore();
+  }
+}
+function triggerShelfSelect(outfitIdx) {
+  if (shelfAnim) return;
+  playTone(520, .16, 'triangle', .07, 860);
+  shelfAnim = { start: performance.now(), duration: 1500, outfit: outfitIdx };
+  const sx = outfitIdx === 1 ? 240 : 185, sy = outfitIdx === 1 ? 305 : 260;
+  for (let i = 0; i < 20; i++) sparks.push({ x: sx + (Math.random() - 0.5) * 90, y: sy + (Math.random() - 0.5) * 140, vx: (Math.random() - 0.5) * 2.5, vy: -0.5 - Math.random() * 2, l: 1 });
+  document.getElementById('story-box').innerHTML = outfitIdx === 1 ? `<b>Полка:</b> ${T.dress2.shelfPullText}` : '<b>Полка:</b> Старое лекало платья показалось из-под ленты и ножниц...';
+}
+
+// === ИНСТРУМЕНТЫ ОТРИСОВКИ ===
+function drawPencil(c, x, y, tilt = -0.68) {
+  c.save(); c.translate(x, y); c.rotate(tilt);
+  c.fillStyle = 'rgba(0,0,0,0.32)'; c.beginPath(); c.ellipse(11, 5, 13, 3, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#e7c391'; c.strokeStyle = '#4a311a'; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(8, -3.2); c.lineTo(8, 3.2); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#241811'; c.beginPath(); c.moveTo(0, 0); c.lineTo(3.2, -1.3); c.lineTo(3.2, 1.3); c.closePath(); c.fill();
+  const pg = c.createLinearGradient(8, -3.2, 8, 3.2); pg.addColorStop(0, '#f3a47d'); pg.addColorStop(0.5, '#dc6f49'); pg.addColorStop(1, '#9f4122');
+  c.fillStyle = pg; c.strokeStyle = '#4a2112'; c.fillRect(8, -3.2, 18, 6.4); c.strokeRect(8, -3.2, 18, 6.4);
+  c.fillStyle = '#f0c05a'; c.fillRect(26, -3.2, 3.5, 6.4); c.strokeRect(26, -3.2, 3.5, 6.4);
+  c.fillStyle = '#eb8ca0'; c.beginPath(); c.roundRect(29.5, -3.1, 4.5, 6.2, [0, 2, 2, 0]); c.fill(); c.stroke(); c.restore();
+}
+function drawGoldenNeedle(c, x, y, angle, pulse = 1, threadEndX = null, threadEndY = null) {
+  c.save(); const cos = Math.cos(angle), sin = Math.sin(angle), eyeX = x + (-13 * pulse) * cos, eyeY = y + (-13 * pulse) * sin;
+  if (threadEndX !== null && threadEndY !== null) {
+    const midX = (eyeX + threadEndX) / 2 - sin * 14, midY = (eyeY + threadEndY) / 2 + cos * 14;
+    c.save(); c.strokeStyle = 'rgba(58, 32, 10, 0.55)'; c.lineWidth = 3.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(threadEndX, threadEndY); c.quadraticCurveTo(midX, midY, eyeX, eyeY); c.stroke();
+    c.strokeStyle = '#ffe599'; c.lineWidth = 1.9; c.beginPath(); c.moveTo(threadEndX, threadEndY); c.quadraticCurveTo(midX, midY, eyeX, eyeY); c.stroke(); c.restore();
+  } else {
+    c.save(); const tailX = eyeX - cos * 16 - sin * 8, tailY = eyeY - sin * 16 + cos * 8;
+    c.strokeStyle = 'rgba(58, 32, 10, 0.5)'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(eyeX, eyeY); c.quadraticCurveTo(eyeX - cos * 8, eyeY - sin * 8 - 6, tailX, tailY); c.stroke();
+    c.strokeStyle = '#f5d27a'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(eyeX, eyeY); c.quadraticCurveTo(eyeX - cos * 8, eyeY - sin * 8 - 6, tailX, tailY); c.stroke(); c.restore();
+  }
+  c.translate(x, y); c.rotate(angle); c.scale(pulse, pulse);
+  c.fillStyle = 'rgba(0,0,0,0.42)'; c.beginPath(); c.ellipse(1, 5, 20, 3.6, 0, 0, Math.PI * 2); c.fill();
+  const ng = c.createLinearGradient(-18, -3.5, 22, 3.5); ng.addColorStop(0, '#cfd8df'); ng.addColorStop(0.35, '#ffffff'); ng.addColorStop(0.75, '#aebcc6'); ng.addColorStop(1, '#eef5fa');
+  c.fillStyle = ng; c.strokeStyle = '#2d3942'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(22, 0); c.quadraticCurveTo(5, -3.8, -15, -3.1); c.quadraticCurveTo(-19.5, 0, -15, 3.1); c.quadraticCurveTo(5, 3.8, 22, 0); c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(-10, -1.4); c.lineTo(15, -0.5); c.stroke();
+  c.fillStyle = '#26170b'; c.strokeStyle = '#f0c05a'; c.lineWidth = 1.3; c.beginPath(); c.ellipse(-13, 0, 3.6, 1.35, 0, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
+}
+function drawScissors(c, x, y, angle, snipPhase) {
+  c.save(); c.translate(x, y); c.rotate(angle);
+  const openAngle = 0.08 + Math.abs(Math.sin(snipPhase * Math.PI)) * 0.34;
+  c.fillStyle = 'rgba(0,0,0,0.38)'; c.beginPath(); c.ellipse(-4, 7, 20, 6, 0, 0, Math.PI * 2); c.fill();
+  const drawBlade = (sign, rot) => {
+    c.save(); c.rotate(rot);
+    const bg = c.createLinearGradient(-4, 0, 28, sign * 4); bg.addColorStop(0, '#cfd6dc'); bg.addColorStop(0.5, '#f8fbff'); bg.addColorStop(1, '#9ea8b0');
+    c.fillStyle = bg; c.strokeStyle = '#384149'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-5, -sign * 1.5); c.lineTo(27, sign * 0.6); c.quadraticCurveTo(10, sign * 5.2, -5, sign * 3.8); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = '#c99632'; c.lineWidth = 3.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-4, sign * 1.5); c.lineTo(-14, sign * 5.2); c.stroke();
+    c.fillStyle = '#d9a441'; c.strokeStyle = '#63410a'; c.lineWidth = 1.3; c.beginPath(); c.ellipse(-19, sign * 7.2, 8.2, 5.8, sign * 0.25, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#1d1610'; c.beginPath(); c.ellipse(-19, sign * 7.2, 4.8, 3.1, sign * 0.25, 0, Math.PI * 2); c.fill(); c.restore();
+  };
+  drawBlade(1, openAngle); drawBlade(-1, -openAngle);
+  c.fillStyle = '#ffd670'; c.strokeStyle = '#6e4c11'; c.lineWidth = 1; c.beginPath(); c.arc(0, 0, 2.8, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
+}
+
+function getPartOffsetInSew(pid) {
+  const p = partById(pid);
+  if (!p || pid === 'bodice') return { ox: 0, oy: 0 };
+  if (pid === 'skirt') return { ox: p.sewOffset.dx * (1 - seamProgress.sk), oy: p.sewOffset.dy * (1 - seamProgress.sk) };
+  if (pid === 'sleeveL') return { ox: p.sewOffset.dx * (1 - seamProgress.sL), oy: p.sewOffset.dy * (1 - seamProgress.sL) };
+  if (pid === 'sleeveR') return { ox: p.sewOffset.dx * (1 - seamProgress.sR), oy: p.sewOffset.dy * (1 - seamProgress.sR) };
+  if (pid === 'cuffL') { const pOff = getPartOffsetInSew('sleeveL'); return { ox: pOff.ox + p.sewOffset.dx * (1 - seamProgress.cL), oy: pOff.oy + p.sewOffset.dy * (1 - seamProgress.cL) }; }
+  if (pid === 'cuffR') { const pOff = getPartOffsetInSew('sleeveR'); return { ox: pOff.ox + p.sewOffset.dx * (1 - seamProgress.cR), oy: pOff.oy + p.sewOffset.dy * (1 - seamProgress.cR) }; }
+  return { ox: 0, oy: 0 };
+}
+function getSeamEndpoints(s) {
+  const parentOff = getPartOffsetInSew(s.parent), childOff = getPartOffsetInSew(s.part);
+  return { ax1: s.x1 + parentOff.ox, ay1: s.y1 + parentOff.oy, ax2: s.x2 + parentOff.ox, ay2: s.y2 + parentOff.oy, bx1: s.x1 + childOff.ox, by1: s.y1 + childOff.oy, bx2: s.x2 + childOff.ox, by2: s.y2 + childOff.oy };
+}
+function drawTailoredSeam(c, x1, y1, x2, y2) {
+  const len = Math.hypot(x2 - x1, y2 - y1); if (len < 2) return;
+  const ux = (x2 - x1) / len, uy = (y2 - y1) / len, nx = -uy, ny = ux;
+  c.save(); c.strokeStyle = 'rgba(65, 36, 14, 0.28)'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  const count = Math.max(3, Math.floor(len / 8.5));
+  for (let i = 0; i < count; i++) {
+    const t0 = (i + 0.14) / count, t1 = (i + 0.72) / count, sx = x1 + (x2 - x1) * t0 + nx * 1.1, sy = y1 + (y2 - y1) * t0 + ny * 1.1, ex = x1 + (x2 - x1) * t1 - nx * 1.1, ey = y1 + (y2 - y1) * t1 - ny * 1.1;
+    c.strokeStyle = 'rgba(52, 28, 10, 0.65)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(sx, sy + 0.7); c.lineTo(ex, ey + 0.7); c.stroke();
+    c.strokeStyle = '#f6df9e'; c.lineWidth = 1.45; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.stroke();
+  }
+  c.fillStyle = '#f6df9e'; c.strokeStyle = 'rgba(52,28,10,0.7)'; c.lineWidth = 0.8;
+  [[x1, y1], [x2, y2]].forEach(([px, py]) => { c.beginPath(); c.arc(px, py, 1.8, 0, Math.PI * 2); c.fill(); c.stroke(); }); c.restore();
+}
+function drawLacingStitches(c, ep, tFrom, tTo) {
+  const a = Math.max(0, Math.min(1, tFrom)), b = Math.max(0, Math.min(1, tTo)); if (b - a < 0.02) return null;
+  const steps = 8, pts = [];
+  for (let i = 0; i <= steps; i++) { const k = i / steps; if (k + 0.001 < a || k - 0.001 > b) continue; pts.push({ ax: ep.ax1 + (ep.ax2 - ep.ax1) * k, ay: ep.ay1 + (ep.ay2 - ep.ay1) * k, bx: ep.bx1 + (ep.bx2 - ep.bx1) * k, by: ep.by1 + (ep.by2 - ep.by1) * k }); }
+  if (!pts.length) return null;
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+  for (let i = 0; i < pts.length; i++) { const p = pts[i]; if (i === 0) c.moveTo(p.ax, p.ay); c.lineTo(p.bx, p.by); if (i + 1 < pts.length) c.lineTo(pts[i + 1].ax, pts[i + 1].ay); }
+  c.strokeStyle = 'rgba(52, 28, 10, 0.72)'; c.lineWidth = 3.6; c.stroke(); c.strokeStyle = '#ffe599'; c.lineWidth = 2.0; c.stroke();
+  pts.forEach(p => { c.fillStyle = '#331c0a'; c.beginPath(); c.arc(p.ax, p.ay, 1.9, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(p.bx, p.by, 1.9, 0, Math.PI * 2); c.fill(); c.fillStyle = '#ffecad'; c.beginPath(); c.arc(p.ax, p.ay, 0.9, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(p.bx, p.by, 0.9, 0, Math.PI * 2); c.fill(); });
+  c.restore(); const last = pts[pts.length - 1]; return { x: last.ax, y: last.ay };
+}
+
+function drawStarGlint(c, x, y, r, alpha, col = '#fff8cf') {
+  c.save(); c.globalAlpha = alpha; c.fillStyle = col; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill(); c.restore();
+}
+function drawSingleDressBead(c, b, idx, t, isSelected) {
+  const pal = BEAD_PALETTE.find(q => q.id === b.kindId) || BEAD_PALETTE[0];
+  const bx = DRECT2.x + b.u * DRECT2.w, by = DRECT2.y + b.v * DRECT2.h, r = 4.6, pulse = 0.65 + 0.35 * Math.sin(t * 4.2 + idx * 1.7);
+  c.save();
+  const hg = c.createRadialGradient(bx, by, 1, bx, by, r * 2.7); hg.addColorStop(0, pal.color); hg.addColorStop(1, 'rgba(0,0,0,0)');
+  c.globalAlpha = (b.sewn ? 0.45 : 0.35) * pulse; c.fillStyle = hg; c.beginPath(); c.arc(bx, by, r * 2.7, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = 'rgba(0,0,0,0.48)'; c.beginPath(); c.arc(bx + 0.8, by + 1.2, r, 0, Math.PI * 2); c.fill();
+  const bg = c.createRadialGradient(bx - r * 0.35, by - r * 0.35, 0.5, bx, by, r); bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.4, pal.color); bg.addColorStop(1, pal.rim);
+  c.fillStyle = bg; c.beginPath(); c.arc(bx, by, r, 0, Math.PI * 2); c.fill(); c.strokeStyle = 'rgba(255,255,255,0.65)'; c.lineWidth = 0.7; c.stroke();
+  if (!b.sewn && !isSelected) { c.strokeStyle = `rgba(255, 224, 138, ${0.45 + 0.35 * Math.sin(t * 5 + idx)})`; c.lineWidth = 1.2; c.setLineDash([2, 2]); c.beginPath(); c.arc(bx, by, r + 2.8, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); }
+  const twinkle = Math.max(0, Math.sin(t * 3.1 + idx * 2.3)); if (twinkle > 0.42) drawStarGlint(c, bx - r * 0.3, by - r * 0.3, (twinkle - 0.42) * 14, (twinkle - 0.42) * 1.5, '#ffffff');
+  if (isSelected) { c.strokeStyle = '#7ef29d'; c.lineWidth = 1.7 / Math.max(1, view.zoom * 0.6); c.setLineDash([3, 2]); c.beginPath(); c.arc(bx, by, r + 4.8, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); }
+  c.restore();
+}
+function drawDecorItem(c, type, item, t, isSelected) {
+  if (!item.placed) return;
+  const cx = DRECT2.x + item.u * DRECT2.w, cy = DRECT2.y + item.v * DRECT2.h, size = 60;
+  c.save(); c.fillStyle = 'rgba(0,0,0,0.38)'; c.beginPath(); c.ellipse(cx + 2, cy + 4, size * 0.36, size * 0.3, 0, 0, Math.PI * 2); c.fill();
+  const img = IMGS[type];
+  if (!drawImgBox(c, img, cx, cy, size, size)) {
+    if (type === 'flower') {
+      const g = c.createRadialGradient(cx, cy, 4, cx, cy, 24); g.addColorStop(0, '#ff8fa3'); g.addColorStop(0.6, '#d91e49'); g.addColorStop(1, '#7a001c');
+      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, 20, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#ffd6e0'; c.lineWidth = 1.6;
+      for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(cx, cy, 6 + k * 5, k, k + 4.2); c.stroke(); }
+    } else {
+      const g = c.createRadialGradient(cx, cy, 2, cx, cy, 20); g.addColorStop(0, '#fff4b8'); g.addColorStop(0.55, '#e6b44c'); g.addColorStop(1, '#7a5210');
+      c.fillStyle = g; c.strokeStyle = '#ffecad'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(cx, cy, 18, 14, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#ff4d6d'; c.beginPath(); c.ellipse(cx, cy, 8, 6, 0, 0, Math.PI * 2); c.fill();
+    }
+  }
+  if (!item.sewn || isSelected) {
+    const pulse = 0.55 + 0.45 * Math.sin(t * 5.5); c.strokeStyle = isSelected ? '#7ef29d' : `rgba(255, 224, 138, ${pulse})`;
+    c.lineWidth = isSelected ? 2.4 : 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(cx, cy, size * 0.48, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+  }
+  c.restore();
+}
+function drawDressReveal(c, t) {
+  if (IMGS.dress1.complete && IMGS.dress1.naturalWidth > 0) c.drawImage(IMGS.dress1, DRECT1.x, DRECT1.y, DRECT1.w, DRECT1.h);
+  if (IMGS.dress2.complete && IMGS.dress2.naturalWidth > 0) {
+    EMB_ITEMS.forEach(em => {
+      if (!em.done) return;
+      c.save(); c.beginPath();
+      (em.clips || []).forEach(poly => { poly.forEach(([u,v], i) => { const px = DRECT2.x + u * DRECT2.w, py = DRECT2.y + v * DRECT2.h; i === 0 ? c.moveTo(px,py) : c.lineTo(px,py); }); c.closePath(); });
+      c.clip(); c.drawImage(IMGS.dress2, DRECT2.x, DRECT2.y, DRECT2.w, DRECT2.h); c.restore();
+    });
+    if (EMB_ITEMS.every(e => e.done)) c.drawImage(IMGS.dress2, DRECT2.x, DRECT2.y, DRECT2.w, DRECT2.h);
+  }
+  if (screen === 'emb' && dragEmb) {
+    EMB_ITEMS.forEach(em => {
+      if (em.done || em.id !== dragEmb) return;
+      const zx = DRECT2.x + em.zone.u * DRECT2.w, zy = DRECT2.y + em.zone.v * DRECT2.h, pulse = 0.55 + 0.45 * Math.sin(t * 6);
+      c.save(); c.strokeStyle = 'rgba(0,0,0,0.65)'; c.lineWidth = 6; c.beginPath(); c.arc(zx, zy, em.zone.r, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = `rgba(75,255,140,${pulse})`; c.fillStyle = `rgba(75,255,140,${0.22 * pulse})`; c.lineWidth = 3.5; c.setLineDash([7, 5]); c.beginPath(); c.arc(zx, zy, em.zone.r, 0, Math.PI * 2); c.fill(); c.stroke(); c.setLineDash([]); c.restore();
+    });
+  }
+  if (screen === 'decor' || screen === 'done') {
+    drawDecorItem(c, 'flower', flowerDecor, t, selectedDecor?.type === 'flower');
+    drawDecorItem(c, 'brooch', broochDecor, t, selectedDecor?.type === 'brooch');
+    dressBeads.forEach((b, idx) => drawSingleDressBead(c, b, idx, t, selectedDecor?.type === 'bead' && selectedDecor.id === b.id));
+  }
+}
+
+function drawTableBg(vp) {
+  if (!IMGS.bg.complete || IMGS.bg.naturalWidth <= 0) return;
+  if (vp.h > vp.w) {
+    ctx.save();
+    ctx.translate(vp.ox + vp.w / 2, vp.oy + vp.h / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(IMGS.bg, -vp.h / 2, -vp.w / 2, vp.h, vp.w);
+    ctx.restore();
+  } else {
+    ctx.drawImage(IMGS.bg, vp.ox, vp.oy, vp.w, vp.h);
+  }
+}
+
+function render(now = 0) {
+  const t = now * 0.001, vp = getViewportTransform();
+  if (can.width !== vp.w || can.height !== vp.h) fitCanvas();
+  ctx.fillStyle = '#100c09'; ctx.fillRect(0, 0, can.width, can.height);
+
+  ctx.save();
+  ctx.translate(-vp.ox, -vp.oy);
+
+  if (screen === 'shelf') renderShelf(now, t);
+  else if (screen === 'blueprint') {
+    drawTableBg(vp);
+    drawImgBox(ctx, IMGS.blueprint, 230, 290, 430, 540);
+  }
+  else if (screen === 'blueprint2') {
+    drawTableBg(vp);
+    if (!drawImgBox(ctx, IMGS.blueprint2, 230, 290, 430, 540)) {
+      ctx.save(); ctx.fillStyle = 'rgba(239, 224, 190, 0.92)'; ctx.strokeStyle = '#785a38'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(24, 55, 412, 470, 12); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(110, 80, 45, 0.45)'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.strokeRect(38, 70, 384, 440); ctx.setLineDash([]);
+      ctx.fillStyle = '#4a2d13'; ctx.font = 'bold 20px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText(T.dress2.title, 230, 250);
+      ctx.font = '13px Georgia, serif'; ctx.fillStyle = '#6b4726'; ctx.fillText('Положи картинку в папку: ' + (T.dress2.blueprintImg || 'images/чертёж2.png'), 230, 292);
+      ctx.fillText('(выкройки и детали этого наряда будут добавлены позже)', 230, 322); ctx.restore();
+    }
+  }
+  else if (screen === 'layout') {
+    drawTableBg(vp);
+    PARTS.forEach(p => {
+      const done = cutDone[p.id], im = IMGS[done ? p.ready : p.raw], box = p.layBox;
+      ctx.save();
+      if (!done) { const glow = 0.45 + 0.45 * Math.sin(t * 5); ctx.strokeStyle = `rgba(255,215,95,${glow})`; ctx.lineWidth = 2.2; ctx.setLineDash([6,4]); ctx.strokeRect(box.x - box.w/2 - 5, box.y - box.h/2 - 5, box.w + 10, box.h + 10); ctx.setLineDash([]); }
+      drawImgBox(ctx, im, box.x, box.y, box.w, box.h);
+      const lblY = Math.min(vp.oy + vp.h - 22, box.y + box.h/2 + 4);
+      ctx.fillStyle = done ? 'rgba(32,72,44,0.9)' : 'rgba(25,18,14,0.85)'; ctx.beginPath(); ctx.roundRect(box.x - 56, lblY, 112, 19, 5); ctx.fill();
+      ctx.fillStyle = done ? '#9ae6b4' : '#ffd166'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText((done ? '✓ ' : '✂ ') + p.name, box.x, lblY + 13); ctx.restore();
+    });
+  }  
+  else if (screen === 'cut') {
+    if (IMGS.fabric.complete && IMGS.fabric.naturalWidth > 0) { ctx.fillStyle = ctx.createPattern(IMGS.fabric, 'repeat') || '#c9ad7c'; ctx.fillRect(0, 0, 760, 520); }
+    else { ctx.fillStyle = '#c9ad7c'; ctx.fillRect(0, 0, 760, 520); }
+    ctx.strokeStyle = '#544234'; ctx.lineWidth = 5; ctx.strokeRect(vp.ox + 4, vp.oy + 4, vp.w - 8, vp.h - 8);
+    if (now < flashHintUntil && activePart) {
+      const al = Math.min(1, (flashHintUntil - now)/400) * (0.45 + 0.55 * Math.sin(t * 14));
+      ctx.save(); ctx.strokeStyle = `rgba(255,65,35,${al})`; ctx.lineWidth = 4.5; ctx.setLineDash([9,6]); tracePolyCentered(ctx, activePart.poly, 380, 260, 390); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    }
+    if (userStroke.length > 1) {
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+      userStroke.forEach(([x,y], i) => i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y));
+      ctx.strokeStyle = 'rgba(255, 244, 214, 0.55)'; ctx.lineWidth = 5.5; ctx.stroke();
+      ctx.strokeStyle = '#2d1b0e'; ctx.lineWidth = 3; ctx.setLineDash([7, 4]); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+      const last = userStroke[userStroke.length - 1];
+      drawPencil(ctx, last[0], last[1], -0.68 + (isDrawing ? Math.sin(t * 22) * 0.08 : 0));
+    } else {
+      ctx.fillStyle = 'rgba(35,20,10,.72)'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Обведи карандашиком форму выкройки', 380, 260);
+      drawPencil(ctx, 380 + Math.sin(t * 2.5) * 14, 232 + Math.cos(t * 2.5) * 4, -0.68);
+    }
+  }
+  else if (screen === 'cut_anim') {
+    if (IMGS.fabric.complete && IMGS.fabric.naturalWidth > 0) { ctx.fillStyle = ctx.createPattern(IMGS.fabric, 'repeat') || '#c9ad7c'; ctx.fillRect(0, 0, 760, 520); }
+    else { ctx.fillStyle = '#c9ad7c'; ctx.fillRect(0, 0, 760, 520); }
+    if (scissorAnim && activePart) {
+      const el = Math.min(1, (now - scissorAnim.start) / scissorAnim.duration), curDist = el * scissorAnim.totalLen;
+      ctx.save(); tracePolyCentered(ctx, activePart.poly, 380, 260, 390);
+      ctx.strokeStyle = 'rgba(255, 248, 224, 0.45)'; ctx.lineWidth = 2.2; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = `rgba(255, 245, 210, ${0.11 * el})`; ctx.fill(); ctx.restore();
+      let acc = 0, curX = scissorAnim.pts[0].x, curY = scissorAnim.pts[0].y, targetAngle = 0;
+      const traceCut = () => {
+        ctx.beginPath(); ctx.moveTo(scissorAnim.pts[0].x, scissorAnim.pts[0].y); acc = 0;
+        for (let i = 0; i < scissorAnim.segLens.length; i++) {
+          const seg = scissorAnim.segLens[i];
+          if (acc + seg >= curDist) {
+            const remain = curDist - acc, k = seg ? remain / seg : 0;
+            curX = scissorAnim.pts[i].x + (scissorAnim.pts[i+1].x - scissorAnim.pts[i].x) * k; curY = scissorAnim.pts[i].y + (scissorAnim.pts[i+1].y - scissorAnim.pts[i].y) * k;
+            targetAngle = Math.atan2(scissorAnim.pts[i+1].y - scissorAnim.pts[i].y, scissorAnim.pts[i+1].x - scissorAnim.pts[i].x);
+            ctx.lineTo(curX, curY); break;
+          } else { ctx.lineTo(scissorAnim.pts[i+1].x, scissorAnim.pts[i+1].y); acc += seg; }
+        }
+      };
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; traceCut(); ctx.strokeStyle = '#241409'; ctx.lineWidth = 4.6; ctx.stroke(); ctx.strokeStyle = 'rgba(255, 232, 175, 0.78)'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore();
+      let da = targetAngle - scissorAnim.smoothAngle; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; scissorAnim.smoothAngle += da * 0.35;
+      if (now - scissorAnim.lastSnip > 85) { scissorAnim.lastSnip = now; playTone(680 + Math.random() * 170, 0.032, 'triangle', 0.045); for (let i = 0; i < 4; i++) sparks.push({ x: curX, y: curY, vx: (Math.random() - 0.5) * 3.4, vy: (Math.random() - 0.5) * 3.4, l: 0.85 }); }
+      drawScissors(ctx, curX, curY, scissorAnim.smoothAngle, (now - scissorAnim.start) * 0.022);
+      if (el >= 1) { scissorAnim.pts.forEach((pt, idx) => { if (idx % 2 === 0) sparks.push({ x: pt.x, y: pt.y, vx: (Math.random()-0.5)*2.5, vy: (Math.random()-0.5)*2.5, l: 0.9 }); }); scissorAnim = null; cutAnimStart = performance.now(); screen = 'cut_preview'; updateUI(); playTone(620, .14, 'sine', .08, 980); }
+    }
+  }
+  else if (screen === 'cut_preview') {
+    if (IMGS.bg.complete && IMGS.bg.naturalWidth > 0) ctx.drawImage(IMGS.bg, 0, 0, 760, 520);
+    if (activePart) {
+      const el = Math.min(1, (now - cutAnimStart) / 650), ease = 1 - Math.pow(1 - el, 3);
+      if (el < 1) { ctx.save(); ctx.globalAlpha = 1 - ease; ctx.translate(0, ease * 26); if (IMGS.fabric.complete) ctx.fillStyle = ctx.createPattern(IMGS.fabric, 'repeat') || '#c9ad7c'; else ctx.fillStyle = '#c9ad7c'; ctx.fillRect(0, 0, 760, 520); ctx.restore(); }
+      const liftScale = 1 + ease * 0.03;
+      ctx.save(); ctx.translate(380, 260); ctx.scale(liftScale, liftScale); ctx.translate(-380, -260);
+      ctx.save(); ctx.translate(0, 4 + ease * 6); tracePolyCentered(ctx, activePart.poly, 380, 260, 390); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill(); ctx.restore();
+      ctx.save(); tracePolyCentered(ctx, activePart.poly, 380, 260, 390); ctx.clip(); if (IMGS.fabric.complete) ctx.fillStyle = ctx.createPattern(IMGS.fabric, 'repeat') || '#c9ad7c'; else ctx.fillStyle = '#c9ad7c'; ctx.fillRect(0, 0, 760, 520); ctx.restore();
+      ctx.save(); tracePolyCentered(ctx, activePart.poly, 380, 260, 390); ctx.strokeStyle = '#3d2410'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 1.5; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); ctx.restore();
+    }
+  }
+  else if (screen === 'sew') {
+    drawTableBg(vp);
+    SEAM_LINES.forEach(s => { if (s.done && seamProgress[s.id] < 1) seamProgress[s.id] = Math.min(1, seamProgress[s.id] + 0.085); });
+    ['skirt','cuffL','cuffR','sleeveL','sleeveR','bodice'].forEach(pid => { const p = partById(pid); if (!p) return; const off = getPartOffsetInSew(pid); drawImgBox(ctx, IMGS[p.ready], p.sewEnd.x + off.ox, p.sewEnd.y + off.oy, p.fixedW, p.fixedH); });
+    const suggestedSeam = SEAM_LINES.find(q => !q.done);
+    SEAM_LINES.forEach(s => {
+      const ep = getSeamEndpoints(s), seamAngle = Math.atan2(ep.ay2 - ep.ay1, ep.ax2 - ep.ax1);
+      if (s.done) { if (seamProgress[s.id] < 0.92) drawLacingStitches(ctx, ep, 0, 1); else drawTailoredSeam(ctx, ep.ax1, ep.ay1, ep.ax2, ep.ay2); }
+      else {
+        const isSwipingThis = (activeSewSeam === s), isHovered = (hoverSewSeam === s), pulse = 0.5 + 0.5 * Math.sin(t * 6.5);
+        ctx.save(); const mx1 = (ep.ax1 + ep.bx1) / 2, my1 = (ep.ay1 + ep.by1) / 2, mx2 = (ep.ax2 + ep.bx2) / 2, my2 = (ep.ay2 + ep.by2) / 2;
+        ctx.strokeStyle = `rgba(240, 192, 90, ${isSwipingThis || isHovered ? 0.45 : 0.25 * pulse})`; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(mx1, my1); ctx.lineTo(mx2, my2); ctx.stroke();
+        ctx.strokeStyle = isSwipingThis || isHovered ? '#ffe899' : `rgba(240, 192, 90, ${0.55 + 0.35 * pulse})`; ctx.lineWidth = 2.2; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(mx1, my1); ctx.lineTo(mx2, my2); ctx.stroke(); ctx.setLineDash([]);
+        [0, 0.33, 0.66, 1].forEach(k => { const pxA = ep.ax1 + (ep.ax2 - ep.ax1) * k, pyA = ep.ay1 + (ep.ay2 - ep.ay1) * k, pxB = ep.bx1 + (ep.bx2 - ep.bx1) * k, pyB = ep.by1 + (ep.by2 - ep.by1) * k; ctx.fillStyle = `rgba(255, 226, 138, ${0.45 + 0.4 * pulse})`; ctx.beginPath(); ctx.arc(pxA, pyA, 2.2, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(pxB, pyB, 2.2, 0, Math.PI * 2); ctx.fill(); });
+        ctx.restore();
+        if (isSwipingThis) { const lastStitchPt = drawLacingStitches(ctx, ep, sewFurthestA, sewFurthestB); drawGoldenNeedle(ctx, mx1 + (mx2 - mx1) * sewCurProj, my1 + (my2 - my1) * sewCurProj, seamAngle - 0.55 + Math.sin(sewCurProj * 18) * 0.14, 1.15, lastStitchPt ? lastStitchPt.x : mx1, lastStitchPt ? lastStitchPt.y : my1); }
+        else if (!activeSewSeam && (isHovered || s === suggestedSeam)) { const demoK = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 2.4)); drawGoldenNeedle(ctx, mx1 + (mx2 - mx1) * demoK, my1 + (my2 - my1) * demoK - 6, seamAngle - 0.6, 1.05 + pulse * 0.08, ep.ax1, ep.ay1); }
+      }
+    });
+  }
+  else if (screen === 'emb') {
+    if (IMGS.bg.complete && IMGS.bg.naturalWidth > 0) { ctx.save(); ctx.globalAlpha = 0.25; ctx.drawImage(IMGS.bg, 0, 0, 760, 520); ctx.restore(); }
+    drawDressReveal(ctx, t);
+  }
+  else if (screen === 'decor' || screen === 'done') {
+    if (IMGS.bg.complete && IMGS.bg.naturalWidth > 0) { ctx.save(); ctx.globalAlpha = 0.25; ctx.drawImage(IMGS.bg, 0, 0, 760, 520); ctx.restore(); }
+    ctx.save(); ctx.translate(380 + view.panX, 260 + view.panY); ctx.scale(view.zoom, view.zoom); ctx.translate(-380, -260);
+    drawDressReveal(ctx, t); ctx.restore();
+  }
+
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i]; ctx.fillStyle = s.col || `rgba(255,220,120,${s.l})`; ctx.globalAlpha = Math.max(0, s.l);
+    ctx.beginPath(); ctx.arc(s.x, s.y, 3.5 * s.l, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    s.x += s.vx; s.y += s.vy; s.l -= .03; if (s.l <= 0) sparks.splice(i, 1);
+  }
+
+  ctx.restore();
+  requestAnimationFrame(render);
+}
+
+// === КАРТОЧКИ ВЫШИВКИ, БИСЕРА И УКРАШЕНИЙ В НИЖНЕЙ ПАНЕЛИ ===
+function updateLeftToolsUI() {
+  const show = (screen === 'decor' || screen === 'done');
+  document.getElementById('left-tools').classList.toggle('show', show);
+  document.getElementById('bottom-float-actions').classList.toggle('show', show);
+  if (!show) return;
+  const unsewnBeads = dressBeads.filter(b => !b.sewn).length, sewBeadsBtn = document.getElementById('btn-sew-beads');
+  sewBeadsBtn.textContent = unsewnBeads > 0 ? `🪡 Вшить бисер (${unsewnBeads})` : '🪡 Вшить бисер';
+  sewBeadsBtn.style.opacity = unsewnBeads > 0 ? '1' : '0.6';
+  document.getElementById('btn-del-sel').style.opacity = selectedDecor ? '1' : '0.45';
+  document.getElementById('btn-sew-flower').style.display = (flowerDecor.placed && !flowerDecor.sewn) ? 'inline-flex' : 'none';
+  document.getElementById('btn-sew-brooch').style.display = (broochDecor.placed && !broochDecor.sewn) ? 'inline-flex' : 'none';
+  clampView();
+}
+
+let pendingDecorAction = null;
+
+function ackMissingItemsNote() {
+  pendingDecorAction = null;
+  const finish = () => {
+    blinkItemsTab = true;
+    updateUI();
+    showToast('Нажми на мигающую кнопку «🌹 Роза, брошь» внизу!');
+  };
+  if (window.PaperNote && PaperNote.isOpen()) PaperNote.close(finish);
+  else { closeNote(true); finish(); }
+}
+
+function ackAddBeadsNote() {
+  pendingDecorAction = null;
+  const finish = () => {
+    decorTab = 'beads';
+    blinkBeadsTab = true;
+    updateUI();
+    showToast('Выбери цвет и перетащи бисер на платье!');
+  };
+  if (window.PaperNote && PaperNote.isOpen()) PaperNote.close(finish);
+  else { closeNote(true); finish(); }
+}
+
+function finishWithoutBeadsNote() {
+  pendingDecorAction = null;
+  if (window.PaperNote && PaperNote.isOpen()) PaperNote.close(() => confirmOutfit1(true));
+  else { closeNote(true); confirmOutfit1(true); }
+}
+
+function openMissingDecorNote(kind, missingList, noBeads) {
+  let title = '', html = '', actionsHtml = '';
+  if (kind === 'items') {
+    title = '🌹 Украшения ещё не прикреплены!';
+    html = `
+      <p class="paper-line new-line">«Наряд пока нельзя утвердить — на платье ещё не добавлена ${missingList.join(' и ')}!»</p>
+      <p class="paper-line">Нажми на мигающую вкладку <b>«🌹 Роза, брошь»</b> внизу под платьем и перетащи украшения прямо на ткань.</p>
+      ${noBeads ? `<p class="paper-line" style="font-size:clamp(14.5px,1.8vw,18px);color:#5c3d1e;"><i>✦ Не забудь также заглянуть на вкладку <b>«● Бисер»</b> — с блестящими бусинками платье станет ещё наряднее!</i></p>` : ''}
+    `;
+    actionsHtml = `<button class="gold" onclick="ackMissingItemsNote()">🌹 Понятно, показать кнопку →</button>`;
+    pendingDecorAction = ackMissingItemsNote;
+  } else {
+    beadsRemindedOnce = true;
+    title = '✨ Не забудь про бисер!';
+    html = `
+      <p class="paper-line new-line">«Роза и брошь уже украшают платье! Но в шкатулке ещё осталась россыпь разноцветного блестящего бисера.»</p>
+      <p class="paper-line">Хочешь украсить наряд бусинками со вкладки <b>«● Бисер»</b>, прежде чем утвердить его?</p>
+    `;
+    actionsHtml = `
+      <button onclick="finishWithoutBeadsNote()">✓ Завершить без бисера</button>
+      <button class="gold" onclick="ackAddBeadsNote()">✨ Добавить бисер →</button>
+    `;
+    pendingDecorAction = ackAddBeadsNote;
+  }
+
+  if (window.PaperNote) {
+    PaperNote.open({
+      pages: [{ key: 'decor_check', title, html }],
+      pageIdx: 0,
+      isMuted: () => muted,
+      onBackdropClick: () => { if (pendingDecorAction) pendingDecorAction(); },
+      renderActions: () => actionsHtml
+    });
+  } else {
+    noteOpenedAt = Date.now();
+    const pn = document.getElementById('paper-note');
+    if (pn) { pn.style.animation = 'none'; pn.offsetHeight; pn.style.animation = ''; }
+    document.getElementById('note-title').textContent = title;
+    document.getElementById('note-body').innerHTML = html;
+    document.getElementById('note-actions').innerHTML = actionsHtml;
+    document.getElementById('pn-prev').disabled = true;
+    document.getElementById('pn-next').disabled = true;
+    document.getElementById('pn-counter').textContent = '1 / 1';
+    document.getElementById('note-modal').classList.add('show');
+  }
+  playTone(420, .14, 'triangle', .04, 280);
+}
+
+function confirmOutfit1(forceSkipBeads = false) {
+  if (!flowerDecor.placed || !broochDecor.placed) {
+    const missing = [];
+    if (!flowerDecor.placed) missing.push('<b>ручная роза</b>');
+    if (!broochDecor.placed) missing.push('<b>старинная брошь</b>');
+    playTone(220, .12, 'triangle', .06, 170);
+    openMissingDecorNote('items', missing, dressBeads.length === 0);
+    return;
+  }
+  if (!forceSkipBeads && dressBeads.length === 0 && !beadsRemindedOnce) {
+    playTone(360, .1, 'sine', .05, 480);
+    openMissingDecorNote('beads', [], true);
+    return;
+  }
+  blinkItemsTab = false;
+  blinkBeadsTab = false;
+  dressBeads.forEach(b => { b.sewn = true; });
+  if (flowerDecor.placed) flowerDecor.sewn = true;
+  if (broochDecor.placed) broochDecor.sewn = true;
+  outfit1Confirmed = true; selectedDecor = null;
+  for (let i = 0; i < 32; i++) sparks.push({ x: 380 + (Math.random() - 0.5) * 240, y: 260 + (Math.random() - 0.5) * 320, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, l: 1, col: '#ffe885' });
+  playTone(580, .12, 'sine', .07); setTimeout(() => playTone(880, .18, 'sine', .08, 1140), 100);
+  showToast('✓ Наряд утверждён! Нажми мигающую кнопку «Вернуться к полке»!');
+  updateUI();
+}
+function goToShelfForNextOutfit() {
+  shelfOutfitIdx = 1; shelfAnim = null; screen = 'shelf';
+  playTone(480, .1, 'triangle', .06, 680); updateUI();
+  setTimeout(() => { if (screen === 'shelf' && shelfOutfitIdx === 1) openOutfit2Note(); }, 320);
+}
+
+function updateUI() {
+  saveDress();
+  const cutCnt = Object.values(cutDone).filter(Boolean).length, sewCnt = SEAM_LINES.filter(s => s.done).length, embCnt = EMB_ITEMS.filter(e => e.done).length;
+  const order = ['shelf', 'blueprint', 'layout', 'sew', 'emb', 'decor'];
+  const curKey = (screen === 'cut' || screen === 'cut_anim' || screen === 'cut_preview') ? 'layout' : (screen === 'blueprint2' ? 'blueprint' : (screen === 'done' ? 'decor' : screen));
+  const curIdx = order.indexOf(curKey);
+  ['p-shelf','p-bp','p-cut','p-sew','p-emb','p-decor'].forEach((id, idx) => {
+    const el = document.getElementById(id);
+    el.classList.remove('on', 'done');
+    if (idx < curIdx) el.classList.add('done');
+    else if (idx === curIdx) el.classList.add('on');
+  });
+
+  const drawer = document.getElementById('drawer'), story = document.getElementById('story-box');
+
+  if (screen === 'shelf') {
+    drawer.classList.remove('show');
+    story.innerHTML = shelfOutfitIdx === 1 ? `<b>Полка:</b> ${T.dress2.storyShelf}` : `<b>Полка:</b> ${T.dress1.storyShelf}`;
+  } else if (screen === 'blueprint') {
+    drawer.classList.add('show');
+    drawer.innerHTML = `<div class="drawer-footer-row"><span style="font-size:12px;color:#d8c8b6;">Чертёж изучен</span><button class="primary" style="padding:9px 22px;font-size:14px;" onclick="screen='layout';updateUI();">✂ Раскроить →</button></div>`;
+    story.innerHTML = `<b>Мастерская:</b> ${T.dress1.storyBlueprint}`;
+  } else if (screen === 'blueprint2') {
+    drawer.classList.add('show');
+    drawer.innerHTML = `
+      <div style="font-size:12px;color:#d8c8b6;text-align:center;">${T.dress2.blueprintDesc}</div>
+      <div class="drawer-footer-row">
+        <button onclick="shelfOutfitIdx=1;screen='shelf';updateUI();">← Полка</button>
+        <button class="gold" onclick="openOutfit2Note()">📜 Записка</button>
+        <button class="primary" style="opacity:.8;" onclick="showToast('Выкройки Наряда II скоро будут добавлены!')">✂ Раскрой (резерв)</button>
+      </div>`;
+    story.innerHTML = `<b>${T.dress2.title}</b>`;
+  } else if (screen === 'layout') {
+    drawer.classList.add('show');
+    drawer.innerHTML = `<div class="layout-grid-3">${PARTS.map(p => `<button style="${cutDone[p.id]?'opacity:.5;border-color:#68d391;':''}" onclick="startCut('${p.id}')">${cutDone[p.id]?'✓':'✂'} ${p.name.split(' ')[0]}</button>`).join('')}</div>`;
+    story.innerHTML = `<b>Раскрой (${cutCnt}/6):</b> Нажми на любую деталь на столе или внизу.`;
+  } else if (screen === 'cut' || screen === 'cut_anim') {
+    drawer.classList.add('show');
+    drawer.innerHTML = `<div class="cut-drawer-row"><img class="ref-img" src="${IMG_FILES[activePart.pat]}" alt="Выкройка" onerror="this.src='images/'+IMG_FILES[activePart.pat]" /><div class="cut-btns"><button class="primary" style="padding:9px;font-size:13.5px;" onclick="tryCut()">✂ Вырезать</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;"><button onclick="userStroke=[];">↺ Стереть</button><button onclick="screen='layout';activePart=null;updateUI();">← Стол</button></div></div></div>`;
+    story.innerHTML = `<b>${activePart.name}:</b> Обведи форму по ткани и нажми «✂ Вырезать».`;
+  } else if (screen === 'cut_preview') {
+    drawer.classList.add('show');
+    drawer.innerHTML = `<div class="drawer-footer-row"><span style="font-size:12.5px;color:#9ae6b4;">Деталь вырезана!</span><button class="gold" style="padding:9px 20px;font-size:14px;" onclick="finishCutPiece()">✓ Забрать деталь →</button></div>`;
+    story.innerHTML = `<b>Отлично!</b> Забери вырезанную деталь «${activePart.name}».`;
+  } else if (screen === 'sew') {
+    drawer.classList.add('show');
+    drawer.innerHTML = `<div class="sew-wrap">${SEAM_LINES.map(s => `<div style="padding:5px 9px;border-radius:8px;background:#261d17;border:1px solid ${s.done?'#68d391':'#544032'};font-size:11px;color:${s.done?'#9ae6b4':'#f0e0ca'};">${s.done?'✓':'🪡'} ${s.label}</div>`).join('')}</div>`;
+    story.innerHTML = `<b>Сшивка (${sewCnt}/5):</b> Проведи иголкой свайпом по светящимся швам!`;
+  } else if (screen === 'emb') {
+    drawer.classList.add('show');
+    drawer.innerHTML = `<div class="emb-grid-4" id="emb-grid">${EMB_ITEMS.map(e => `<div class="emb-card ${e.done?'done':(e.id===activeEmb?'active':'')}" data-eid="${e.id}"><img src="${IMG_FILES[e.img]}" onerror="this.src='images/'+IMG_FILES[e.img]" /><span>${e.done?'✓ ':''}${e.label}</span></div>`).join('')}</div>`;
+    bindEmbCards();
+    story.innerHTML = `<b>Вышивка (${embCnt}/${EMB_ITEMS.length}):</b> Возьми узор снизу и тяни в мигающий круг на платье!`;
+  } else if (screen === 'decor' || screen === 'done') {
+    drawer.classList.add('show');
+    const flStatus = !flowerDecor.placed ? 'Перетащи на платье' : (flowerDecor.sewn ? '✓ Пришита' : 'Нажми Пришить');
+    const brStatus = !broochDecor.placed ? 'Перетащи на платье' : (broochDecor.sewn ? '✓ Пришита' : 'Нажми Пришить');
+    const sewnBeadCount = dressBeads.filter(b => b.sewn).length;
+
+    let tabBody = '';
+    if (decorTab === 'beads') {
+      tabBody = `<div class="bead-grid-5" id="bead-strip-row">` +
+        BEAD_PALETTE.map(b => `<div class="bead-chip ${activeBeadKind === b.id ? 'active' : ''}" data-bk="${b.id}" title="${b.name}"><div class="bead-orb" style="color:${b.color};background:radial-gradient(circle at 30% 30%, #fff, ${b.color} 45%, ${b.rim});"></div></div>`).join('') +
+        `</div>`;
+    } else if (decorTab === 'items') {
+      tabBody = `<div class="decor-row">
+        <div class="decor-card ${flowerDecor.sewn?'sewn':(selectedDecor?.type==='flower'?'active':(!flowerDecor.placed?'blink-cta':''))}" data-dtype="flower">
+          <img src="${IMG_FILES.flower}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><div class="decor-fallback">🌹</div>
+          <div class="decor-info"><span>Роза ручная</span><small>${flStatus}</small></div>
+        </div>
+        <div class="decor-card ${broochDecor.sewn?'sewn':(selectedDecor?.type==='brooch'?'active':(!broochDecor.placed?'blink-cta':''))}" data-dtype="brooch">
+          <img src="${IMG_FILES.brooch}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><div class="decor-fallback">💎</div>
+          <div class="decor-info"><span>Брошь</span><small>${brStatus}</small></div>
+        </div>
+      </div>`;
+    } else {
+      tabBody = `<div class="emb-grid-4">${EMB_ITEMS.map(e => `<div class="emb-card done"><img src="${IMG_FILES[e.img]}" onerror="this.src='images/'+IMG_FILES[e.img]" /><span>✓ ${e.label}</span></div>`).join('')}</div>`;
+    }
+    drawer.innerHTML = `
+      <div class="drawer-tabs">
+        <button class="dtab ${decorTab==='beads'?'active':''} ${blinkBeadsTab?'blink-cta':''}" onclick="decorTab='beads';blinkBeadsTab=false;updateUI();">● Бисер (${sewnBeadCount}/${dressBeads.length})</button>
+        <button class="dtab ${decorTab==='items'?'active':''} ${blinkItemsTab?'blink-cta':''}" onclick="decorTab='items';blinkItemsTab=false;updateUI();">🌹 Роза, брошь</button>
+        <button class="dtab ${decorTab==='emb'?'active':''}" onclick="decorTab='emb';updateUI();">✓ Вышивка</button>
+      </div>      
+      ${tabBody}
+      <div class="drawer-footer-row">
+        <button style="padding:7px 10px;font-size:11.5px;" onclick="openDecorNote()">📜 Записка</button>
+        ${!outfit1Confirmed
+          ? `<button class="gold" style="flex:1;padding:8px 14px;font-size:13.5px;" onclick="confirmOutfit1()">✓ Утвердить наряд</button>`
+          : `<button class="gold blink-cta" style="flex:1;padding:9px 14px;font-size:13.5px;" onclick="goToShelfForNextOutfit()">📦 Вернуться к полке →</button>
+             <button style="padding:8px 10px;font-size:11px;" onclick="outfit1Confirmed=false;updateUI();">✎</button>`
+        }
+      </div>
+    `;
+    bindBeadChips();
+    bindDecorCards();
+    story.innerHTML = outfit1Confirmed ? `<b>Готово!</b> ${T.dress1.storyConfirmed}` : `<b>Украшение:</b> ${T.dress1.storyDecor}`;
+  }
+
+  updateLeftToolsUI();
+  requestAnimationFrame(fitCanvas);
+}
+
+function startCut(id) {
+  if (cutDone[id]) { showToast('Эта деталь уже вырезана!'); return; }
+  playTone(500, .08, 'triangle', .07, 720); activePart = partById(id); userStroke = []; flashHintUntil = 0; screen = 'cut'; updateUI();
+}
+function applyEmb(eid, dropX = null, dropY = null) {
+  const em = EMB_ITEMS.find(q => q.id === eid); if (!em || em.done) return false;
+  if (dropX !== null && dropY !== null) { const zx = DRECT2.x + em.zone.u * DRECT2.w, zy = DRECT2.y + em.zone.v * DRECT2.h; if (Math.hypot(dropX - zx, dropY - zy) > em.zone.r + 28) return false; }
+  em.done = true; const zx = DRECT2.x + em.zone.u * DRECT2.w, zy = DRECT2.y + em.zone.v * DRECT2.h;
+  playTone(720, .12, 'sine', .07, 1040); for (let i = 0; i < 18; i++) sparks.push({ x: zx, y: zy, vx: (Math.random() - .5) * 4.5, vy: (Math.random() - .5) * 4.5, l: 1 });
+  activeEmb = (EMB_ITEMS.find(q => !q.done) || em).id;
+  if (EMB_ITEMS.every(q => q.done)) { screen = 'decor'; updateUI(); setTimeout(() => openNote(3), 750); }
+  else updateUI();
+  return true;
+}
+
+function bindEmbCards() {
+  const ghost = document.getElementById('drag-ghost');
+  document.querySelectorAll('.emb-card[data-eid]').forEach(card => {
+    const eid = card.dataset.eid, em = EMB_ITEMS.find(q => q.id === eid); if (!em || em.done) return;
+    card.addEventListener('pointerdown', e => {
+      e.preventDefault(); playTone(480, .05, 'sine', .06, 620); activeEmb = eid; dragEmb = eid;
+      ghost.src = IMG_FILES[em.img]; ghost.onerror = () => { ghost.src = 'images/' + IMG_FILES[em.img]; };
+      ghost.style.display = 'block'; ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+      document.querySelectorAll('.emb-card').forEach(c => c.classList.toggle('active', c.dataset.eid === eid));
+    });
+  });
+}
+function bindBeadChips() {
+  const beadGhost = document.getElementById('bead-ghost');
+  document.querySelectorAll('.bead-chip[data-bk]').forEach(ch => {
+    const bk = ch.dataset.bk, pal = BEAD_PALETTE.find(q => q.id === bk);
+    ch.addEventListener('pointerdown', e => {
+      e.preventDefault(); activeBeadKind = bk; playTone(640, .05, 'sine', .05, 860);
+      dragOverlayItem = { type: 'bead', kindId: bk };
+      beadGhost.style.color = pal.color; beadGhost.style.background = `radial-gradient(circle at 30% 30%, #fff, ${pal.color} 45%, ${pal.rim})`;
+      beadGhost.style.display = 'block'; beadGhost.style.left = e.clientX + 'px'; beadGhost.style.top = e.clientY + 'px';
+      document.querySelectorAll('.bead-chip').forEach(c => c.classList.toggle('active', c.dataset.bk === bk));
+    });
+  });
+}
+function bindDecorCards() {
+  const ghost = document.getElementById('drag-ghost');
+  document.querySelectorAll('.decor-card[data-dtype]').forEach(card => {
+    const dtype = card.dataset.dtype;
+    card.addEventListener('pointerdown', e => {
+      e.preventDefault(); const item = dtype === 'flower' ? flowerDecor : broochDecor;
+      if (item.placed && item.sewn) { selectedDecor = { type: dtype }; updateUI(); showToast('Уже пришито! Нажми 🗑, если хочешь снять.'); return; }
+      playTone(540, .05, 'sine', .06, 740); dragOverlayItem = { type: dtype };
+      ghost.src = IMG_FILES[dtype]; ghost.onerror = () => { ghost.style.display = 'none'; };
+      ghost.style.display = 'block'; ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+    });
+  });
+}
+
+function sewAllBeads() {
+  const pending = dressBeads.filter(b => !b.sewn);
+  if (pending.length === 0) { showToast('Перетащи бисер снизу на платье!'); return; }
+  pending.forEach(b => {
+    b.sewn = true; const pal = BEAD_PALETTE.find(q => q.id === b.kindId) || BEAD_PALETTE[0];
+    const sx = 380 + (DRECT2.x + b.u * DRECT2.w - 380) * view.zoom + view.panX, sy = 260 + (DRECT2.y + b.v * DRECT2.h - 260) * view.zoom + view.panY;
+    for (let i = 0; i < 6; i++) sparks.push({ x: sx, y: sy, vx: (Math.random() - .5) * 3.8, vy: (Math.random() - .5) * 3.8, l: 1, col: pal.color });
+  });
+  playTone(760, .16, 'sine', .08, 1140); showToast(`🪡 Вшито бусин: ${pending.length}!`); updateUI();
+}
+function sewDecorItem(type) {
+  const item = type === 'flower' ? flowerDecor : broochDecor; if (!item.placed || item.sewn) return;
+  item.sewn = true;
+  const cx = 380 + (DRECT2.x + item.u * DRECT2.w - 380) * view.zoom + view.panX, cy = 260 + (DRECT2.y + item.v * DRECT2.h - 260) * view.zoom + view.panY;
+  for (let i = 0; i < 24; i++) sparks.push({ x: cx, y: cy, vx: (Math.random() - .5) * 5.2, vy: (Math.random() - .5) * 5.2, l: 1, col: '#ffe885' });
+  playTone(680, .14, 'sine', .08, 1080); showToast(type === 'flower' ? '🌹 Роза пришита!' : '💎 Брошь пришита!'); updateUI();
+}
+function deleteSelectedDecor() {
+  if (!selectedDecor) { showToast('Сначала выбери бусину, розу или брошь на платье!'); return; }
+  if (selectedDecor.type === 'flower') { flowerDecor.placed = false; flowerDecor.sewn = false; showToast('🌹 Роза снята'); }
+  else if (selectedDecor.type === 'brooch') { broochDecor.placed = false; broochDecor.sewn = false; showToast('💎 Брошь снята'); }
+  else if (selectedDecor.type === 'bead') { dressBeads = dressBeads.filter(b => b.id !== selectedDecor.id); showToast('✦ Бусинка удалена'); }
+  selectedDecor = null; outfit1Confirmed = false; playTone(260, .09, 'triangle', .06, 180); updateUI();
+}
+function placeBeadAtWorld(u, v, kindId) {
+  const id = 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  const cu = Math.max(-0.04, Math.min(1.04, u)), cv = Math.max(-0.04, Math.min(1.04, v));
+  dressBeads.push({ id, u: cu, v: cv, kindId, sewn: false }); selectedDecor = { type: 'bead', id }; outfit1Confirmed = false;
+  const pal = BEAD_PALETTE.find(q => q.id === kindId) || BEAD_PALETTE[0];
+  const sx = 380 + (DRECT2.x + cu * DRECT2.w - 380) * view.zoom + view.panX, sy = 260 + (DRECT2.y + cv * DRECT2.h - 260) * view.zoom + view.panY;
+  for (let i = 0; i < 8; i++) sparks.push({ x: sx, y: sy, vx: (Math.random() - .5) * 3.2, vy: (Math.random() - .5) * 3.2, l: 0.85, col: pal.color });
+  playTone(760 + Math.random() * 140, .08, 'sine', .05, 1020); updateUI();
+}
+
+window.addEventListener('pointermove', e => {
+  if (dragEmb) { const g = document.getElementById('drag-ghost'); g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; }
+  if (dragOverlayItem) { const el = dragOverlayItem.type === 'bead' ? document.getElementById('bead-ghost') : document.getElementById('drag-ghost'); el.style.left = e.clientX + 'px'; el.style.top = e.clientY + 'px'; }
+});
+window.addEventListener('pointerup', e => {
+  if (dragEmb) {
+    document.getElementById('drag-ghost').style.display = 'none';
+    const r = can.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+      const [lx, ly] = getPos(e);
+      if (!applyEmb(dragEmb, lx, ly)) showToast('Перетащи узор в мигающий круг на платье!');
+    }
+    dragEmb = null;
+  }
+  if (dragOverlayItem) {
+    document.getElementById('drag-ghost').style.display = 'none'; document.getElementById('bead-ghost').style.display = 'none';
+    const r = can.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+      const [lx, ly] = getPos(e), w = canvasToDressWorld(lx, ly);
+      if (dragOverlayItem.type === 'bead') placeBeadAtWorld(w.u, w.v, dragOverlayItem.kindId);
+      else if (dragOverlayItem.type === 'flower' || dragOverlayItem.type === 'brooch') {
+        const item = dragOverlayItem.type === 'flower' ? flowerDecor : broochDecor;
+        item.placed = true; item.sewn = false; outfit1Confirmed = false;
+        item.u = Math.max(0.02, Math.min(0.98, w.u)); item.v = Math.max(0.02, Math.min(0.98, w.v));
+        selectedDecor = { type: dragOverlayItem.type }; playTone(620, .1, 'sine', .07, 880);
+        showToast(dragOverlayItem.type === 'flower' ? '🌹 Подвинь розу и нажми «Пришить розу»!' : '💎 Подвинь брошь и нажми «Пришить брошь»!');
+        updateUI();
+      }
+    }
+    dragOverlayItem = null;
+  }
+});
+
+// Возвращают логические координаты 760x520 независимо от портретной обрезки холста!
+function getPos(e) {
+  const r = can.getBoundingClientRect(), vp = getViewportTransform();
+  return [(e.clientX - r.left) * (vp.w / r.width) + vp.ox, (e.clientY - r.top) * (vp.h / r.height) + vp.oy];
+}
+function getTouchPos(touch) {
+  const r = can.getBoundingClientRect(), vp = getViewportTransform();
+  return [(touch.clientX - r.left) * (vp.w / r.width) + vp.ox, (touch.clientY - r.top) * (vp.h / r.height) + vp.oy];
+}
+
+function stitchSeam(s) {
+  if (s.done) return;
+  s.done = true; playTone(620, .14, 'triangle', .08, 960);
+  const ep = getSeamEndpoints(s), mx = (ep.ax1 + ep.ax2) / 2, my = (ep.ay1 + ep.ay2) / 2;
+  for (let i = 0; i < 20; i++) sparks.push({ x: mx, y: my, vx: (Math.random() - .5) * 5, vy: (Math.random() - .5) * 5, l: 1 });
+  if (SEAM_LINES.every(q => q.done)) { updateUI(); setTimeout(() => { screen = 'emb'; updateUI(); openNote(2); }, 750); }
+  else updateUI();
+}
+function getSeamProj(s, x, y) {
+  const ep = getSeamEndpoints(s), mx1 = (ep.ax1 + ep.bx1) / 2, my1 = (ep.ay1 + ep.by1) / 2, mx2 = (ep.ax2 + ep.bx2) / 2, my2 = (ep.ay2 + ep.by2) / 2;
+  const dx = mx2 - mx1, dy = my2 - my1, l2 = dx * dx + dy * dy, p = l2 ? ((x - mx1) * dx + (y - my1) * dy) / l2 : 0;
+  return { proj: Math.max(0, Math.min(1, p)), dist: distToEdges(x, y, [[mx1, my1], [mx2, my2]]) };
+}
+function hitTestDecor(lx, ly) {
+  const w = canvasToDressWorld(lx, ly), beadHitR = Math.max(9, 14 / view.zoom);
+  for (let i = dressBeads.length - 1; i >= 0; i--) { const b = dressBeads[i], bx = DRECT2.x + b.u * DRECT2.w, by = DRECT2.y + b.v * DRECT2.h; if (Math.hypot(w.wx - bx, w.wy - by) < beadHitR) return { type: 'bead', id: b.id, item: b }; }
+  if (broochDecor.placed) { const bx = DRECT2.x + broochDecor.u * DRECT2.w, by = DRECT2.y + broochDecor.v * DRECT2.h; if (Math.hypot(w.wx - bx, w.wy - by) < 28) return { type: 'brooch', item: broochDecor }; }
+  if (flowerDecor.placed) { const fx = DRECT2.x + flowerDecor.u * DRECT2.w, fy = DRECT2.y + flowerDecor.v * DRECT2.h; if (Math.hypot(w.wx - fx, w.wy - fy) < 28) return { type: 'flower', item: flowerDecor }; }
+  return null;
+}
+
+let pinchStart = null, panState = null, dragCanvasItem = null, tapCandidate = null, tapStart = null;
+can.addEventListener('wheel', e => {
+  if (screen !== 'decor' && screen !== 'done') return;
+  e.preventDefault(); const [lx, ly] = getPos(e); zoomAt(e.deltaY < 0 ? 1.15 : 0.87, lx, ly);
+}, { passive: false });
+
+can.addEventListener('touchstart', e => {
+  if (screen !== 'decor' && screen !== 'done') return;
+  e.preventDefault();
+  if (e.touches.length === 2) {
+    dragCanvasItem = null; panState = null; tapCandidate = null;
+    const [x0, y0] = getTouchPos(e.touches[0]), [x1, y1] = getTouchPos(e.touches[1]);
+    const midX = (x0 + x1) / 2, midY = (y0 + y1) / 2, dist = Math.max(16, Math.hypot(x1 - x0, y1 - y0));
+    pinchStart = { dist, midX, midY, zoom: view.zoom, worldMidX: 380 + (midX - 380 - view.panX) / view.zoom, worldMidY: 260 + (midY - 260 - view.panY) / view.zoom };
+    return;
+  }
+  if (e.touches.length === 1 && !pinchStart) {
+    const [x, y] = getTouchPos(e.touches[0]), hit = hitTestDecor(x, y);
+    if (hit && !hit.item.sewn) {
+      selectedDecor = hit.type === 'bead' ? { type: 'bead', id: hit.id } : { type: hit.type };
+      dragCanvasItem = { type: hit.type, id: hit.id, item: hit.item, moved: false, startX: x, startY: y };
+      updateUI();
+    } else { tapCandidate = hit; panState = { lastX: x, lastY: y, totalMoved: 0 }; }
+  }
+}, { passive: false });
+
+can.addEventListener('touchmove', e => {
+  if (screen !== 'decor' && screen !== 'done') return;
+  e.preventDefault();
+  if (e.touches.length === 2 && pinchStart) {
+    const [x0, y0] = getTouchPos(e.touches[0]), [x1, y1] = getTouchPos(e.touches[1]);
+    const curDist = Math.max(16, Math.hypot(x1 - x0, y1 - y0)), curMidX = (x0 + x1) / 2, curMidY = (y0 + y1) / 2;
+    const newZoom = Math.max(1, Math.min(4.2, pinchStart.zoom * (curDist / pinchStart.dist)));
+    view.zoom = newZoom; view.panX = curMidX - 380 - (pinchStart.worldMidX - 380) * newZoom; view.panY = curMidY - 260 - (pinchStart.worldMidY - 260) * newZoom; clampView();
+    return;
+  }
+  if (e.touches.length === 1 && !pinchStart) {
+    const [x, y] = getTouchPos(e.touches[0]);
+    if (dragCanvasItem) {
+      if (Math.hypot(x - dragCanvasItem.startX, y - dragCanvasItem.startY) > 4) dragCanvasItem.moved = true;
+      const w = canvasToDressWorld(x, y); dragCanvasItem.item.u = Math.max(-0.04, Math.min(1.04, w.u)); dragCanvasItem.item.v = Math.max(-0.04, Math.min(1.04, w.v)); return;
+    }
+    if (panState) { const dx = x - panState.lastX, dy = y - panState.lastY; panState.totalMoved += Math.hypot(dx, dy); view.panX += dx; view.panY += dy; clampView(); panState.lastX = x; panState.lastY = y; }
+  }
+}, { passive: false });
+
+can.addEventListener('touchend', e => {
+  if (screen !== 'decor' && screen !== 'done') return;
+  e.preventDefault();
+  if (e.touches.length < 2 && pinchStart) {
+    pinchStart = null;
+    if (e.touches.length === 1) { const [x, y] = getTouchPos(e.touches[0]); panState = { lastX: x, lastY: y, totalMoved: 99 }; }
+    return;
+  }
+  if (e.touches.length === 0) {
+    if (dragCanvasItem) { if (dragCanvasItem.moved) { playTone(540, .05, 'sine', .05, 680); saveDress(); } dragCanvasItem = null; return; }
+    if (panState) {
+      const moved = panState.totalMoved; panState = null;
+      if (moved < 8) {
+        if (tapCandidate) { selectedDecor = tapCandidate.type === 'bead' ? { type: 'bead', id: tapCandidate.id } : { type: tapCandidate.type }; playTone(500, .04, 'sine', .04); }
+        else selectedDecor = null;
+        updateUI();
+      }
+      tapCandidate = null;
+    }
+  }
+}, { passive: false });
+can.addEventListener('touchcancel', () => { pinchStart = null; panState = null; dragCanvasItem = null; tapCandidate = null; });
+
+can.addEventListener('pointerdown', e => {
+  if ((screen === 'decor' || screen === 'done') && e.pointerType === 'touch') return;
+  can.setPointerCapture(e.pointerId);
+  const [x, y] = getPos(e); tapStart = [x, y];
+  if (screen === 'decor' || screen === 'done') {
+    const hit = hitTestDecor(x, y);
+    if (hit && !hit.item.sewn) {
+      selectedDecor = hit.type === 'bead' ? { type: 'bead', id: hit.id } : { type: hit.type };
+      dragCanvasItem = { type: hit.type, id: hit.id, item: hit.item, moved: false, startX: x, startY: y }; updateUI();
+    } else { tapCandidate = hit; panState = { lastX: x, lastY: y, totalMoved: 0 }; }
+    return;
+  }
+  if (screen === 'cut') { isDrawing = true; userStroke = [[x,y]]; playTone(380, .04, 'triangle', .03); }
+  else if (screen === 'sew') {
+    let best = null, bestD = 72;
+    for (const s of SEAM_LINES) { if (s.done) continue; const { dist } = getSeamProj(s, x, y); if (dist < bestD) { bestD = dist; best = s; } }
+    if (best) {
+      activeSewSeam = best; sewDragDist = 0; sewStartPt = [x, y];
+      const { proj } = getSeamProj(best, x, y);
+      sewCurProj = proj; sewFurthestA = proj; sewFurthestB = proj; sewLastTick = Math.floor(proj * 8);
+      playTone(460, .04, 'triangle', .05);
+    }
+  }  
+});
+
+can.addEventListener('pointermove', e => {
+  if ((screen === 'decor' || screen === 'done') && e.pointerType === 'touch') return;
+  const [x, y] = getPos(e);
+  if (screen === 'decor' || screen === 'done') {
+    if (dragCanvasItem) {
+      if (Math.hypot(x - dragCanvasItem.startX, y - dragCanvasItem.startY) > 4) dragCanvasItem.moved = true;
+      const w = canvasToDressWorld(x, y); dragCanvasItem.item.u = Math.max(-0.04, Math.min(1.04, w.u)); dragCanvasItem.item.v = Math.max(-0.04, Math.min(1.04, w.v)); return;
+    }
+    if (panState) { const dx = x - panState.lastX, dy = y - panState.lastY; panState.totalMoved += Math.hypot(dx, dy); view.panX += dx; view.panY += dy; clampView(); panState.lastX = x; panState.lastY = y; return; }
+  }
+  if (screen === 'cut' && isDrawing) {
+    const last = userStroke[userStroke.length - 1];
+    if (Math.hypot(x - last[0], y - last[1]) > 7) { userStroke.push([x,y]); if (userStroke.length % 5 === 0) playTone(420 + Math.random() * 60, .02, 'triangle', .05); }
+  } else if (screen === 'sew') {
+    if (activeSewSeam) {
+      const s = activeSewSeam, { proj } = getSeamProj(s, x, y);
+      if (sewStartPt) sewDragDist = Math.max(sewDragDist, Math.hypot(x - sewStartPt[0], y - sewStartPt[1]));
+      sewCurProj = proj; sewFurthestA = Math.min(sewFurthestA, proj); sewFurthestB = Math.max(sewFurthestB, proj);
+      const span = sewFurthestB - sewFurthestA;
+      seamProgress[s.id] = Math.max(seamProgress[s.id], span * 0.45);
+      const tick = Math.floor(proj * 8); if (tick !== sewLastTick) { sewLastTick = tick; playTone(540 + tick * 28, .03, 'triangle', .05); }
+      if (span >= 0.36) { const finished = activeSewSeam; activeSewSeam = null; stitchSeam(finished); }
+    } else {
+      let hov = null, bestD = 62; for (const s of SEAM_LINES) { if (s.done) continue; const { dist } = getSeamProj(s, x, y); if (dist < bestD) { bestD = dist; hov = s; } }
+      hoverSewSeam = hov;
+    }
+  }  
+});
+
+can.addEventListener('pointerup', e => {
+  isDrawing = false;
+  if (screen === 'decor' || screen === 'done') {
+    if (e.pointerType === 'touch') return;
+    if (dragCanvasItem) { if (dragCanvasItem.moved) { playTone(540, .05, 'sine', .05, 680); saveDress(); } dragCanvasItem = null; return; }
+    if (panState) {
+      const moved = panState.totalMoved; panState = null;
+      if (moved < 8) {
+        if (tapCandidate) { selectedDecor = tapCandidate.type === 'bead' ? { type: 'bead', id: tapCandidate.id } : { type: tapCandidate.type }; playTone(500, .04, 'sine', .04); }
+        else selectedDecor = null;
+        updateUI();
+      }
+      tapCandidate = null;
+    }
+    return;
+  }
+  if (screen === 'sew' && activeSewSeam) {
+    const s = activeSewSeam, span = sewFurthestB - sewFurthestA; activeSewSeam = null; sewStartPt = null;
+    if (span >= 0.22 || sewDragDist >= 26) stitchSeam(s);
+    else { seamProgress[s.id] = 0; showToast('🪡 Проведи иголкой свайпом вдоль шва!'); }
+  }  
+  if (!tapStart) return;
+  const [x,y] = getPos(e), moved = Math.hypot(x - tapStart[0], y - tapStart[1]); tapStart = null;
+  if (moved > 22 && screen !== 'cut') return;
+  if (screen === 'cut_preview') { finishCutPiece(); return; }
+  if (screen === 'shelf') {
+    if (shelfAnim) return;
+    if (shelfOutfitIdx === 0) { if (x > 95 && x < 285 && y > 110 && y < 455) triggerShelfSelect(0); else showToast('Нажми на мигающее лекало платья слева!'); }
+    else { if (x > 160 && x < 340 && y > 140 && y < 445) triggerShelfSelect(1); else showToast('Нажми на мигающее соседнее лекало!'); }
+    return;
+  }
+  if (screen === 'blueprint') { screen = 'layout'; updateUI(); return; }
+  if (screen === 'layout') {
+    for (const p of PARTS) {
+      const b = p.layBox, hw = Math.max(b.w/2 + 12, 44), hh = Math.max(b.h/2 + 12, 34);
+      if (x >= b.x - hw && x <= b.x + hw && y >= b.y - hh && y <= b.y + hh) { startCut(p.id); return; }
+    }
+    return;
+  }
+  if (screen === 'emb') { const em = EMB_ITEMS.find(q => q.id === activeEmb); if (em && !em.done) { if (!applyEmb(activeEmb, x, y)) showToast('Перетащи узор в мигающий круг на платье!'); } }
+});
+
+can.addEventListener('pointercancel', () => {
+  isDrawing = false;
+  if (screen === 'sew' && activeSewSeam) {
+    const s = activeSewSeam, span = sewFurthestB - sewFurthestA; activeSewSeam = null; sewStartPt = null;
+    if (span >= 0.22 || sewDragDist >= 26) stitchSeam(s);
+    else seamProgress[s.id] = 0;
+  }
+});
+
+window.addEventListener('keydown', e => {
+  if (!document.getElementById('note-modal').classList.contains('show')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'arrowup') { e.preventDefault(); scrollNoteBy(-120); }
+  else if (k === 'arrowdown') { e.preventDefault(); scrollNoteBy(120); }
+  else if (k === 'arrowleft') { e.preventDefault(); stepNotePage(-1); }
+  else if (k === 'arrowright') { e.preventDefault(); stepNotePage(1); }
+  else if (k === 'escape' || k === 'enter' || k === ' ') { e.preventDefault(); closeNote(true); }
+});
+
+loadDress();
+updateUI();
+updateMasterMusic();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>

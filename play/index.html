@@ -1,0 +1,2976 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Смотритель Маяка — Штопальщик</title>
+  <style>
+    :root {
+      --panel:rgba(28, 20, 15, 0.86);
+      --card:rgba(20, 14, 11, 0.82);
+      --dark:#140e0b;
+      --border:#6a503a;
+      --text:#f6ecda;
+      --muted:#b9a590;
+      --gold:#f0c05a;
+    }
+    * { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
+    html, body {
+      margin:0; padding:0; width:100%; height:100dvh; overflow:hidden;
+      background:#0e0907 url('images/back.jpg') center center / 100% 100% no-repeat fixed;
+      color:var(--text); font-family:'Segoe UI',system-ui,sans-serif;
+    }
+    body::before {
+      content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+      background:radial-gradient(circle at center, rgba(16,11,8,0.18) 0%, rgba(10,7,5,0.62) 100%);
+    }
+    .game-shell {
+      position:relative; z-index:1;
+      width:100%; height:100dvh;
+      padding:clamp(4px,0.8vw,10px) clamp(6px,1.1vw,14px);
+      display:flex; flex-direction:column; gap:clamp(4px,0.7vh,8px);
+    }
+
+    /* === ВЕРХНЯЯ ПАНЕЛЬ И ГЛАВЫ === */
+    .top-header {
+      display:flex; flex-direction:column; gap:4px; flex-shrink:0;
+    }
+    .header-row {
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      background:rgba(18,13,10,0.78); border:1px solid rgba(118,88,62,0.6);
+      border-radius:12px; padding:4px 10px; backdrop-filter:blur(6px);
+    }
+    .brand {
+      display:flex; align-items:center; gap:8px; min-width:0;
+    }
+    .brand-icon {
+      width:26px; height:26px; border-radius:7px; flex-shrink:0;
+      background:linear-gradient(180deg,#523a28,#2a1d14); border:1px solid var(--gold);
+      display:flex; align-items:center; justify-content:center; color:var(--gold); font-size:15px;
+    }
+    .brand h1 {
+      margin:0; font-size:clamp(13px,1.6vw,17px); letter-spacing:.8px; color:var(--gold);
+      white-space:nowrap; font-weight:700; text-shadow:0 2px 6px rgba(0,0,0,0.8);
+    }
+    .top-actions { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+
+    button {
+      background:rgba(46,35,28,0.92); color:var(--text); border:1px solid #6b5340;
+      border-radius:9px; padding:5px 10px; font-size:12px; font-weight:600; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center; gap:5px;
+      transition:background .14s, transform .08s, box-shadow .2s; touch-action:manipulation;
+    }
+    button:hover { background:#544033; }
+    button:active { transform:scale(.96); }
+    button:disabled { opacity:.38; cursor:not-allowed; }
+    button.primary { background:linear-gradient(180deg,#e27e5b,#c9623f); border-color:#f29a7c; color:#fff; box-shadow:0 3px 10px rgba(217,114,78,.35); }
+    button.gold-btn { background:linear-gradient(180deg,#e6b44c,#b8831f); border-color:#ffe08a; color:#1f1304; font-weight:700; box-shadow:0 3px 12px rgba(240,192,90,.4); }
+    button.secret-btn { background:linear-gradient(180deg,#b84f7e,#8c335c); border-color:#eb8ab5; color:#fff; box-shadow:0 3px 12px rgba(200,80,135,.4); }
+    button.album-btn { background:rgba(42,31,21,0.94); border-color:var(--gold); color:var(--gold); }
+    button.hint-on { background:#3d3820; border-color:#ffd166; color:#ffd166; }
+    button.danger-btn { background:linear-gradient(180deg,#7c2f29,#541c18); border-color:#c9685e; color:#ffe0db; }
+    button svg { width:14px; height:14px; fill:currentColor; flex-shrink:0; }
+
+    @keyframes pulseBlink {
+      0%, 100% { box-shadow:0 0 12px rgba(255,220,105,.65), 0 4px 16px rgba(0,0,0,.8); transform:scale(1); }
+      50% { box-shadow:0 0 28px rgba(255,240,150,1), 0 0 45px rgba(240,192,90,.85); transform:scale(1.06); }
+    }
+    .blink-cta { animation:pulseBlink 1.1s ease-in-out infinite; }
+
+    .chapters-bar {
+      display:flex; gap:5px; overflow-x:auto; scrollbar-width:none; align-items:center;
+      padding:2px 2px;
+    }
+    .chapters-bar::-webkit-scrollbar { display:none; }
+    .chap-btn {
+      font-size:clamp(10.5px,1.2vw,12px); padding:3px 10px; opacity:.84;
+      background:rgba(22,16,13,0.84); border:1px solid #524033; border-radius:16px;
+      white-space:nowrap; flex-shrink:0;
+    }
+    .chap-btn.active { opacity:1; border-color:var(--gold); color:#ffe7ad; background:rgba(66,46,26,0.94); box-shadow:0 0 10px rgba(240,192,90,0.28); }
+    .chap-btn.secret { border-color:#69394f; color:#ebb8ca; background:rgba(29,15,23,0.88); }
+    .chap-btn.secret.active { border-color:#e874a8; color:#ffd9e9; background:rgba(68,26,48,0.95); }
+    .chap-btn.locked { opacity:.46; cursor:not-allowed; }
+    .chap-btn.done::after { content:' ★'; color:var(--gold); }
+
+    /* === ВЫПАДАЮЩЕЕ МЕНЮ ☰ === */
+    .menu-backdrop {
+      position:fixed; inset:0; z-index:45; background:rgba(8,6,4,0.55); display:none;
+      justify-content:flex-end; align-items:flex-start;
+      padding:clamp(8px, 6dvh, 48px) 14px 10px;
+      backdrop-filter:blur(3px);
+    }
+    .menu-backdrop.show { display:flex; }
+    .menu-card {
+      width:min(92vw, 300px); max-height:calc(100dvh - 18px); overflow-y:auto;
+      background:linear-gradient(180deg,#2a1f19,#1a130f);
+      border:2px solid var(--gold); border-radius:14px;
+      padding:clamp(8px, 1.8dvh, 12px);
+      box-shadow:0 18px 46px rgba(0,0,0,0.88);
+      display:flex; flex-direction:column; gap:clamp(5px, 1.2dvh, 8px);
+      scrollbar-width:thin;
+    }
+    .menu-card h3 {
+      margin:0 0 2px; color:var(--gold); font-size:clamp(13px, 2.5dvh, 15px);
+      border-bottom:1px dashed var(--border); padding-bottom:5px; flex-shrink:0;
+    }
+    .menu-card button {
+      width:100%; justify-content:flex-start;
+      padding:clamp(6px, 1.4dvh, 9px) 10px;
+      font-size:clamp(12px, 2.2dvh, 13.5px); border-radius:9px;
+      white-space:normal; text-align:left; line-height:1.2;
+    }
+    @media (max-height:540px) {
+      .menu-backdrop { align-items:center; padding:8px 12px; }
+      .menu-card { max-height:calc(100dvh - 16px); }
+    }
+    @media (max-height:460px) and (min-width:500px) {
+      .menu-card {
+        width:min(94vw, 510px);
+        display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:10px;
+      }
+      .menu-card h3 { grid-column:1 / -1; }
+      .menu-card #menu-reset-btn { grid-column:1 / -1; order:2; }
+      .menu-card button:last-child { grid-column:1 / -1; order:3; justify-content:center !important; }
+      .menu-card button { padding:7px 10px; font-size:12.5px; }
+    }
+    /* === 3-КОЛОНОЧНАЯ СЦЕНА (КАК НА МАКЕТЕ 1) === */
+    .main-grid {
+      flex:1; min-height:0;
+      display:grid;
+      grid-template-columns:clamp(148px, 18.5vw, 220px) 1fr clamp(148px, 18.5vw, 220px);
+      gap:clamp(6px, 0.9vw, 12px);
+      align-items:stretch;
+    }
+
+    .side-card {
+      position:relative; min-height:0;
+      border-radius:14px; border:1.5px solid rgba(130,98,68,0.72);
+      background-color:#150f0c;
+      background-size:cover; background-position:center bottom;
+      box-shadow:0 12px 32px rgba(0,0,0,0.72), inset 0 0 24px rgba(0,0,0,0.55);
+      overflow:hidden;
+      display:flex; flex-direction:column; justify-content:space-between;
+      padding:clamp(7px,1vw,12px);
+    }
+    /* Затемнённый градиент сверху (под кнопки/текст) и мягкий светлый просвет снизу (видна картинка icons/) */
+    .side-card::before {
+      content:''; position:absolute; inset:0; pointer-events:none; z-index:0;
+      background:linear-gradient(180deg, rgba(16,11,8,0.92) 0%, rgba(16,11,8,0.78) 54%, rgba(16,11,8,0.34) 82%, rgba(16,11,8,0.68) 100%);
+    }
+    .side-inner { position:relative; z-index:1; display:flex; flex-direction:column; gap:6px; min-height:0; }
+
+    .chap-head { border-bottom:1px dashed rgba(240,192,90,0.3); padding-bottom:5px; }
+    .chap-head-title { font-size:clamp(13px,1.5vw,16px); font-weight:700; color:var(--gold); line-height:1.2; }
+    .chap-head-sub { font-size:clamp(10px,1.1vw,11.5px); color:var(--muted); margin-top:2px; }
+
+    .level-list {
+      display:flex; flex-direction:column; gap:4px; overflow-y:auto; scrollbar-width:none; padding-right:2px;
+    }
+    .level-list::-webkit-scrollbar { display:none; }
+    .level-tab {
+      width:100%; justify-content:space-between; padding:6px 9px; font-size:clamp(11px,1.25vw,13px);
+      background:rgba(28,20,16,0.82); border:1px solid rgba(110,84,62,0.65); border-radius:9px;
+      text-align:left;
+    }
+    .level-tab.active {
+      border-color:var(--gold); color:#ffe7a8; background:rgba(68,47,25,0.92);
+      box-shadow:0 0 10px rgba(240,192,90,0.28); font-weight:700;
+    }
+    .level-tab.locked { opacity:.46; cursor:not-allowed; }
+    .lvl-left { display:inline-flex; align-items:center; gap:4px; min-width:0; }
+    .lvl-right { display:inline-flex; align-items:center; gap:4px; font-size:11px; flex-shrink:0; }
+    .bead-mini { color:#8be8ff; }
+    .bead-mini.spec { color:#ffe066; }
+    .chk-done { color:#7ee081; font-weight:bold; }
+
+    .stat-box {
+      background:rgba(20,15,12,0.86); border:1px solid rgba(122,94,68,0.65);
+      border-radius:10px; padding:6px 9px; display:flex; align-items:center; gap:8px;
+    }
+    .stat-ico { font-size:17px; line-height:1; flex-shrink:0; }
+    .stat-txt { display:flex; flex-direction:column; line-height:1.18; min-width:0; }
+    .stat-val { font-size:clamp(12.5px,1.4vw,14.5px); font-weight:700; color:var(--gold); }
+    .stat-lbl { font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    .right-btn {
+      width:100%; justify-content:flex-start; padding:7px 10px; font-size:clamp(11.5px,1.3vw,13px);
+      border-radius:10px;
+    }
+    .side-quote {
+      position:relative; z-index:1;
+      font-family:Georgia,serif; font-style:italic; font-size:clamp(10.5px,1.15vw,12px);
+      line-height:1.32; color:#f2e2c8; text-align:center;
+      text-shadow:0 1px 6px rgba(0,0,0,0.95);
+      padding-top:6px;
+    }
+    .side-stitch-wrap { display:none; }
+    .game-shell.touch-landscape .side-stitch-wrap { display:block; }
+
+    /* === ЦЕНТРАЛЬНАЯ ОБЛАСТЬ ПАЗЛА (МАКСИМАЛЬНЫЙ РАЗМЕР) === */
+    .canvas-wrap {
+      min-width:0; min-height:0; position:relative;
+      display:flex; justify-content:center; align-items:center;
+      background:rgba(12,9,7,0.82); border:2px solid rgba(126,95,68,0.72);
+      border-radius:14px; overflow:hidden; padding:4px; touch-action:none;
+      box-shadow:inset 0 0 36px rgba(0,0,0,0.75), 0 12px 32px rgba(0,0,0,0.7);
+    }
+    canvas#game { display:block; border-radius:8px; cursor:pointer; }
+
+    @media (orientation:landscape) and (max-height:520px) {
+      .game-shell { padding:3px 6px; gap:3px; }
+      .header-row { padding:3px 8px; }
+      .main-grid { grid-template-columns:clamp(132px, 17vw, 175px) 1fr clamp(132px, 17vw, 175px); gap:5px; }
+      .side-card { padding:6px; border-radius:10px; }
+      .level-tab { padding:4px 7px; font-size:11px; }
+      .stat-box { padding:4px 7px; }
+      .right-btn { padding:5px 8px; font-size:11px; }
+      .side-quote { display:none; }
+    }
+
+    .rotate-overlay { position:fixed; inset:0; background:rgba(12,9,7,.96); z-index:90; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; gap:14px; backdrop-filter:blur(6px); }
+    .rotate-icon { font-size:44px; animation:tiltPhone 2s ease-in-out infinite; }
+    @keyframes tiltPhone { 0%,100%{transform:rotate(0deg);} 50%{transform:rotate(-90deg);} }
+    @media (max-width:740px) and (orientation:portrait) { .rotate-overlay.active { display:flex; } }
+
+    .overlay { position:absolute; inset:0; background:rgba(14,10,8,.92); display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:20px; backdrop-filter:blur(5px); z-index:10; }
+    .overlay.show { display:flex; }
+    .overlay h2 { margin:0 0 8px; color:var(--gold); font-size:clamp(20px,3vw,26px); }
+    .overlay p { margin:0 0 16px; color:var(--text); max-width:520px; font-size:clamp(13.5px,1.8vw,16px); line-height:1.48; }
+    .overlay-actions { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+    .overlay-actions button { padding:9px 18px; font-size:clamp(13px,1.6vw,15px); border-radius:10px; }
+
+/* === АЛЬБОМ ГОБЕЛЕНОВ — 3-КОЛОНОЧНЫЙ ИНТЕРФЕЙС НА ВЕСЬ ЭКРАН === */
+    .modal-backdrop {
+      position:fixed; inset:0; z-index:50; display:none;
+      background:#0e0907 url('images/back.jpg') center center / 100% 100% no-repeat;
+      padding:clamp(4px,0.8vw,8px);
+    }
+    .modal-backdrop::before {
+      content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+      background:radial-gradient(circle at center, rgba(16,11,8,0.22) 0%, rgba(10,7,5,0.68) 100%);
+    }
+    .modal-backdrop.show { display:flex; flex-direction:column; }
+    .modal-card {
+      position:relative; z-index:1;
+      width:100%; height:100%; display:flex; flex-direction:column; gap:clamp(4px,0.6vh,7px);
+      overflow:hidden;
+    }
+    .album-top-bar {
+      display:flex; align-items:center; justify-content:space-between; gap:8px; flex-shrink:0;
+      background:rgba(18,13,10,0.84); border:1px solid rgba(118,88,62,0.65);
+      border-radius:11px; padding:4px 10px; backdrop-filter:blur(6px);
+    }
+    .album-top-bar h2 {
+      margin:0; color:var(--gold); font-size:clamp(12px,1.45vw,16px); white-space:nowrap; flex-shrink:0;
+    }
+    .album-chapters-wrap {
+      display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; align-items:center; min-width:0;
+    }
+    .album-chapters-wrap::-webkit-scrollbar { display:none; }
+    .album-grid {
+      flex:1; min-height:0;
+      display:grid;
+      grid-template-columns:clamp(154px, 18.5vw, 220px) 1fr clamp(122px, 14vw, 166px);
+      gap:clamp(6px, 0.8vw, 10px);
+      align-items:stretch;
+    }
+    .album-stage {
+      position:relative; min-width:0; min-height:0;
+      background:rgba(12,9,7,0.84); border:2px solid rgba(136,102,70,0.78);
+      border-radius:14px; padding:4px; display:flex; justify-content:center; align-items:center; overflow:hidden;
+      box-shadow:inset 0 0 32px rgba(0,0,0,0.75), 0 12px 32px rgba(0,0,0,0.75);
+      touch-action:none;
+    }
+    canvas#album-canvas { display:block; border-radius:8px; cursor:pointer; touch-action:none; }
+    .album-side-btn { width:100%; justify-content:center; padding:8px 8px; font-size:clamp(11.5px,1.3vw,13.5px); border-radius:10px; }
+    .album-side-btn.big-next { padding:10px 8px; font-size:clamp(12.5px,1.45vw,15px); font-weight:700; text-align:center; line-height:1.2; }
+    .album-info-note { font-size:clamp(10.5px,1.15vw,12px); color:#e5b3c4; line-height:1.3; background:rgba(24,15,20,0.75); border:1px solid rgba(130,85,105,0.45); border-radius:8px; padding:6px 8px; }
+    .pieces-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:4px; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; padding:1px; }
+    .pieces-grid::-webkit-scrollbar { display:none; }
+    .piece-card { min-width:0; overflow:hidden; background:linear-gradient(180deg,#f3e5c4,#dbc08e); border:1.8px solid #8a693b; border-radius:8px; padding:3px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:2px; cursor:grab; touch-action:none; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,.48); }
+    .piece-card img { width:100%; height:clamp(24px,5.2vh,44px); object-fit:contain; pointer-events:none; filter:drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
+    .piece-card span { width:100%; font-size:clamp(8.5px,0.95vw,10px); font-weight:700; color:#2b190b; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .piece-card.placed { opacity:.45; background:linear-gradient(180deg,#2c382c,#1d261e); border-color:#68d391; cursor:default; }
+    .piece-card.placed span { color:#9ae6b4; }
+    .drag-ghost { position:fixed; pointer-events:none; z-index:85; width:92px; height:92px; object-fit:contain; transform:translate(-50%,-50%) scale(1.1); filter:drop-shadow(0 10px 18px rgba(0,0,0,.85)); display:none; }
+    @media (orientation:landscape) and (max-height:520px) {
+      .album-grid { grid-template-columns:clamp(140px, 18vw, 185px) 1fr clamp(114px, 13.5vw, 148px); gap:5px; }
+      .album-side-btn { padding:5px 6px; font-size:11px; }
+      .album-side-btn.big-next { padding:7px 6px; font-size:12px; }
+      .piece-card img { height:clamp(20px,4.5vh,28px); }
+    } 
+           /* === ПОЛНОЭКРАННЫЙ СУНДУК === */
+    .chest-backdrop { position:fixed; inset:0; background:#070504; display:none; align-items:center; justify-content:center; z-index:55; }
+    .chest-backdrop.show { display:flex; }
+    .chest-stage { position:relative; width:min(100vw, 150dvh); height:min(100dvh, 66.6667vw); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    canvas#chest-canvas { width:100%; height:100%; display:block; cursor:pointer; touch-action:manipulation; }
+    .chest-top-hint { position:absolute; top:2.8%; left:50%; transform:translateX(-50%); background:rgba(16,11,8,.78); border:1px solid rgba(240,192,90,.45); color:#f3dfc0; padding:4px 14px; border-radius:20px; font-size:clamp(10.5px, 1.3vw, 13px); pointer-events:none; white-space:nowrap; backdrop-filter:blur(4px); }
+    .chest-note-corner { position:absolute; top:2.8%; right:3.2%; z-index:6; padding:clamp(5px, 0.7vw, 8px) clamp(10px, 1.2vw, 14px); font-size:clamp(11px, 1.3vw, 13px); background:rgba(24,18,14,.88); border:1.5px solid #8a6c4e; box-shadow:0 4px 12px rgba(0,0,0,.75); }
+    .chest-dock-center { position:absolute; bottom:3.6%; left:50%; transform:translateX(-50%); display:flex; align-items:center; justify-content:center; gap:clamp(10px, 2vw, 22px); z-index:6; max-width:94%; }
+    .chest-big-btn { padding:clamp(9px, 1.35vw, 15px) clamp(18px, 2.6vw, 32px); font-size:clamp(13.5px, 1.8vw, 18.5px); font-weight:700; border-radius:12px; white-space:nowrap; box-shadow:0 6px 20px rgba(0,0,0,.82); }
+    #cont-btn:disabled { opacity:.82; background:rgba(24,17,12,.88); border-color:#5e4a3d; color:#b5a18d; }
+
+    /* === ЕДИНАЯ КРУПНАЯ БУМАЖКА-АРХИВ === */
+    .note-backdrop { position:fixed; inset:0; background:rgba(8,6,4,.84); display:none; align-items:center; justify-content:center; padding:8px; z-index:68; backdrop-filter:blur(6px); }
+    .note-backdrop.show { display:flex; }
+    .paper-note {
+      width:min(96vw, 1060px); height:min(88dvh, 660px); max-height:92dvh;
+      background:
+        radial-gradient(ellipse at center, rgba(255,248,225,.42) 0%, rgba(165,122,68,.24) 100%),
+        linear-gradient(180deg,#f3e5c3 0%,#e5cfa0 49.4%,#cbb07c 50%,#e2ca98 50.6%,#f0dfba 100%);
+      color:#2d1d10; border:3px solid #8a693b; border-radius:12px;
+      padding:clamp(16px,3vw,34px) clamp(18px,4.2vw,48px);
+      box-shadow:0 28px 70px rgba(0,0,0,.92), inset 0 0 48px rgba(105,68,26,.32);
+      transform-origin:top center;
+      animation:unfoldPaper .65s cubic-bezier(.18,.84,.28,1) forwards;
+      display:flex; flex-direction:column; gap:10px; overflow:hidden;
+    }
+    @keyframes unfoldPaper {
+      0% { opacity:0; transform:perspective(1200px) rotateX(-86deg) scaleY(.18) scaleX(.9); }
+      45% { opacity:1; transform:perspective(1200px) rotateX(18deg) scaleY(.92) scaleX(.98); }
+      75% { transform:perspective(1200px) rotateX(-5deg) scaleY(1.02) scaleX(1); }
+      100% { opacity:1; transform:perspective(1200px) rotateX(0deg) scaleY(1) scaleX(1); }
+    }
+    .paper-note h2 { margin:0; font-family:Georgia,serif; font-style:italic; font-size:clamp(20px,3vw,30px); color:#59300e; border-bottom:1.5px dashed rgba(110,75,30,.4); padding-bottom:6px; flex-shrink:0; }
+    .paper-nav-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; flex-shrink:0; padding:4px 0; border-bottom:1px dashed rgba(110,75,30,.28); }
+    .paper-nav-group { display:flex; align-items:center; gap:6px; }
+    .paper-nav-bar button { background:#d8bd8a; color:#38210d; border:1.5px solid #8a693b; font-weight:700; padding:5px 12px; font-size:clamp(12px,1.5vw,14.5px); border-radius:8px; }
+    .paper-nav-bar button:hover:not(:disabled) { background:#e7cf9e; }
+    .paper-nav-bar button.scroll-cue { background:linear-gradient(180deg,#e6b44c,#c98c24); color:#241304; border-color:#7d5110; box-shadow:0 0 10px rgba(210,145,35,.55); }
+    .paper-counter { font-family:Georgia,serif; font-weight:700; font-size:clamp(12.5px,1.5vw,15px); color:#5a3714; padding:0 4px; white-space:nowrap; }
+    .paper-scroll-body { flex:1; min-height:0; overflow-y:auto; padding-right:8px; scroll-behavior:smooth; }
+    .paper-scroll-body::-webkit-scrollbar { width:8px; }
+    .paper-scroll-body::-webkit-scrollbar-thumb { background:rgba(138,105,59,.55); border-radius:6px; }
+    .paper-line { font-family:Georgia,serif; font-size:clamp(17px,2.4vw,23px); line-height:1.56; margin:0 0 12px; }
+    .paper-line.quote { font-style:italic; color:#5a3714; }
+    .paper-line.epi { font-weight:600; border-top:1px dashed rgba(110,75,30,.32); padding-top:10px; }
+    .paper-line.secret-line { background:rgba(255,235,155,.48); border-left:4px solid #b5651d; padding:8px 14px; border-radius:5px; font-weight:600; color:#4a2508; }
+    .paper-note-actions { display:flex; justify-content:flex-end; flex-shrink:0; gap:10px; flex-wrap:wrap; padding-top:4px; }
+    .paper-note-actions button { padding:11px 24px; font-size:clamp(15px,2vw,19px); border-radius:10px; }
+
+    /* Стартовый экран PLAY (без мелькания текста) */
+    .play-screen { position:fixed; inset:0; z-index:75; background:#070504; display:none; align-items:center; justify-content:center; }
+    .play-screen.show { display:flex; }
+    canvas#play-canvas { width:min(100vw, 150dvh); height:min(100dvh, 66.6667vw); display:block; touch-action:manipulation; }
+    .audio-unlock-pill { position:absolute; top:14px; right:16px; background:rgba(24,18,14,.86); border:1.5px solid var(--gold); color:var(--gold); padding:6px 14px; border-radius:20px; font-size:12.5px; font-weight:600; z-index:4; cursor:pointer; display:none; }
+    .audio-unlock-pill.show { display:inline-flex; align-items:center; gap:6px; }
+    .fade-curtain { position:fixed; inset:0; background:#050403; z-index:95; pointer-events:none; opacity:0; transition:opacity .45s ease; }
+    .fade-curtain.dark { opacity:1; pointer-events:auto; }
+
+    .toast { position:absolute; top:10px; left:50%; transform:translateX(-50%); background:rgba(18,14,11,.96); border:1px solid var(--gold); color:var(--gold); padding:5px 14px; border-radius:20px; font-size:12.5px; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .2s; z-index:25; }
+    .toast.show { opacity:1; }
+
+    /* === МОДАЛЬНОЕ ОКНО ОБУЧЕНИЯ (МУЗЫКА НЕ ПРЕРЫВАЕТСЯ) === */
+    .tutor-backdrop {
+      position:fixed; inset:0; z-index:66; display:none;
+      background:rgba(6,4,3,0.88); padding:clamp(4px,0.8vw,10px);
+      backdrop-filter:blur(5px);
+    }
+    .tutor-backdrop.show { display:flex; align-items:center; justify-content:center; }
+    .tutor-frame-box {
+      position:relative; width:100%; height:100%;
+      border:2px solid var(--gold); border-radius:14px; overflow:hidden;
+      background:#0e0907; box-shadow:0 24px 64px rgba(0,0,0,0.92);
+    }
+    .tutor-frame-box iframe { width:100%; height:100%; border:0; display:block; }
+  </style>
+  </head>
+<body>
+
+<div class="rotate-overlay active" id="rotate-overlay">
+  <div class="rotate-icon">📱</div>
+  <h2 style="margin:0;color:var(--gold);font-size:18px;">Альбомный режим</h2>
+  <p style="margin:0;max-width:300px;font-size:13px;color:#ebd9c3;line-height:1.45;">Поверните телефон горизонтально — так лоскуты, гобелены и история видны целиком и намного удобнее.</p>
+  <button class="primary" style="padding:10px 20px;font-size:14px;" onclick="dismissRotateHint()">Продолжить всё равно</button>
+</div>
+
+<div class="play-screen show" id="play-screen">
+  <canvas id="play-canvas" width="1536" height="1024"></canvas>
+  <button class="audio-unlock-pill" id="audio-unlock-pill" onclick="unlockAudioOnGesture()">🔊 Включить музыку</button>
+</div>
+<div class="fade-curtain" id="fade-curtain"></div>
+
+<div class="game-shell" id="shell">
+  <div class="top-header">
+    <div class="header-row">
+      <div class="brand">
+        <div class="brand-icon">🗼</div>
+        <h1>СМОТРИТЕЛЬ МАЯКА</h1>
+      </div>
+      <div class="top-actions">
+        <button onclick="openIntro(false)" title="Открыть сундук на чердаке">📜 Сундук</button>
+        <button class="album-btn" onclick="openAlbum()">🏺 Гобелен <span id="album-count">0/30</span></button>
+        <button onclick="openMenu()" title="Меню и настройки" style="font-size:16px;padding:4px 10px;">☰</button>
+      </div>
+    </div>
+    <div class="chapters-bar" id="chapters-bar"></div>
+  </div>
+
+  <div class="main-grid">
+    <!-- ЛЕВАЯ ПАНЕЛЬ (УРОВНИ ГЛАВЫ + СЛУЧАЙНАЯ ИКОНКА) -->
+    <aside class="side-card" id="left-side-card">
+      <div class="side-inner" style="min-height:0;">
+        <div class="chap-head">
+          <div class="chap-head-title" id="left-chap-title">Глава I</div>
+          <div class="chap-head-sub" id="left-chap-sub">Нити ведут дальше</div>
+        </div>
+        <div class="level-list" id="level-tabs"></div>
+      </div>
+      <div class="side-quote" id="left-side-footer"></div>
+    </aside>
+
+    <!-- ЦЕНТРАЛЬНЫЙ ХОЛСТ (МАКСИМАЛЬНАЯ ПЛОЩАДЬ) -->
+    <div class="canvas-wrap" id="canvas-wrap">
+      <canvas id="game" width="600" height="340"></canvas>
+      <div class="toast" id="toast"></div>
+      <div class="overlay" id="win-overlay">
+        <h2 id="win-title">Фрагмент сшит!</h2>
+        <p id="win-text"></p>
+        <div class="overlay-actions" id="win-actions"></div>
+      </div>
+    </div>
+
+    <!-- ПРАВАЯ ПАНЕЛЬ (СТАТЫ, КНОПКИ, ФРАЗА + ВТОРАЯ СЛУЧАЙНАЯ ИКОНКА) -->
+    <aside class="side-card" id="right-side-card">
+      <div class="side-inner">
+        <div class="stat-box" title="Бисер в этой главе">
+          <div class="stat-ico">✦</div>
+          <div class="stat-txt">
+            <div class="stat-val" id="beads-text">0/7</div>
+            <div class="stat-lbl">Собрано бисера</div>
+          </div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-ico">🪡</div>
+          <div class="stat-txt">
+            <div class="stat-val" id="spool-text">0/8</div>
+            <div class="stat-lbl">Длина нити</div>
+          </div>
+        </div>
+        <button class="right-btn" onclick="restartLevel()" title="Сбросить этот уровень (R)">↺ Заново</button>
+        <button class="right-btn" onclick="undo()" title="Отменить шаг (Z)">↩ Назад</button>
+        <button class="right-btn gold-btn" id="hint-btn" onclick="toggleHint()" title="Подсказка (H)">💡 Подсказка</button>
+        <div class="side-stitch-wrap">
+          <button class="right-btn primary" onclick="doAction()">🪡 <span class="st-lbl">Стежок</span></button>
+        </div>
+      </div>
+      <div class="side-quote" id="right-quote">«Маленькие нити связывают большие истории»</div>
+    </aside>
+  </div>
+</div>
+
+<!-- ВЫПАДАЮЩЕЕ МЕНЮ НАСТРОЕК (☰) -->
+<div class="menu-backdrop" id="menu-modal" onclick="if(event.target===this) closeMenu()">
+  <div class="menu-card">
+    <h3>⚙ Меню и настройки</h3>
+    <button id="menu-mute-btn" onclick="toggleMute()"></button>
+    <button onclick="toggleTouchSide(); closeMenu();">📱 Кнопка «Стежок» сбоку</button>
+    <button onclick="closeMenu(); openTutorial();">🎓 Обучение (как играть)</button>
+    <button onclick="closeMenu(); openPaperNoteByKey('attic_intro', 'archive');">📖 Читать всю историю</button>
+    <button onclick="closeMenu(); openIntro(false);">📜 Перейти к сундуку</button>
+    <button class="danger-btn" id="menu-reset-btn" onclick="handleFullResetFromMenu(this)">🗑️ Сбросить весь прогресс</button>
+    <button onclick="exitGame()">🚪 Выход из игры</button>
+    <button onclick="closeMenu()" style="margin-top:4px;justify-content:center;opacity:.85;">Закрыть</button>
+  </div>
+</div>
+
+<!-- ПОЛНОЭКРАННЫЙ СУНДУК -->
+<div class="chest-backdrop" id="intro-modal">
+  <div class="chest-stage">
+    <canvas id="chest-canvas" width="1536" height="1024"></canvas>
+    <div class="chest-top-hint" id="chest-top-hint">✦ Нажми на любой лоскут в сундуке, чтобы рассмотреть его поближе</div>
+    <button class="chest-note-corner" onclick="openPaperNoteByKey(endingReached ? 'attic_ending' : 'attic_intro', 'chest')" title="Прочитать историю">📜 Записка</button>
+    <div class="chest-dock-center">
+      <button class="chest-big-btn primary" id="take-needle-btn" onclick="closeIntro()">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px;"><path d="M20.7 3.3a1 1 0 0 0-1.4 0L6.6 16l-2.3 4.7a.5.5 0 0 0 .7.7L9.7 19.1 22.4 6.4a1 1 0 0 0 0-1.4l-1.7-1.7ZM17.6 7.8a1.5 1.5 0 1 1 2.1-2.1 1.5 1.5 0 0 1-2.1 2.1Z"/></svg>
+        Взять иглу и шить
+      </button>
+      <button class="chest-big-btn" id="cont-btn" onclick="openContinuation()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- АЛЬБОМ ГОБЕЛЕНОВ (3-КОЛОНОЧНЫЙ, БЕЗ НИЖНЕЙ ПАНЕЛИ) -->
+<div class="modal-backdrop" id="album-modal">
+  <div class="modal-card">
+    <div class="album-top-bar">
+      <h2 id="album-title">Гобелен I: «Старый Маяк»</h2>
+      <div class="album-chapters-wrap" id="album-chapters"></div>
+    </div>
+
+    <div class="album-grid">
+      <!-- ЛЕВАЯ ПАНЕЛЬ АЛЬБОМА -->
+      <!-- ЛЕВАЯ ПАНЕЛЬ АЛЬБОМА (БИСЕР ИЛИ ЛОСКУТЫ) -->
+      <aside class="side-card" id="album-left-card">
+        <div class="side-inner" id="album-left-beads">
+          <div class="stat-box">
+            <div class="stat-ico">✦</div>
+            <div class="stat-txt">
+              <div class="stat-val" id="album-bead-info">0/7</div>
+              <div class="stat-lbl" id="album-bead-sub">Вшито бисера</div>
+            </div>
+          </div>
+          <button class="album-side-btn primary" id="quick-bead-btn" style="display:none;" onclick="insertNextBead()">✦ Вшить бисер</button>
+          <div class="album-info-note" id="album-secret-info"></div>
+        </div>
+        <div class="side-inner" id="album-left-puzzle" style="display:none;flex:1;min-height:0;">
+          <div style="font-size:clamp(11px,1.2vw,13px);font-weight:700;color:var(--gold);border-bottom:1px dashed rgba(240,192,90,0.3);padding-bottom:4px;display:flex;justify-content:space-between;">
+            <span>Лоскуты</span><span id="puzzle-placed-lbl" style="color:#8be8ff;">0/8</span>
+          </div>
+          <div class="pieces-grid" id="album-pieces-grid"></div>
+        </div>
+        <div class="side-inner" style="gap:5px;flex-shrink:0;">
+          <button class="album-side-btn" onclick="closeAlbum()">↩ К игре</button>
+          <button class="album-side-btn" onclick="handleResetClick(this)" style="opacity:.72;font-size:11px;padding:5px;">Сброс</button>
+        </div>
+      </aside>
+      <!-- ЦЕНТР — ОГРОМНЫЙ ГОБЕЛЕН -->
+      <div class="album-stage" id="album-stage">
+        <canvas id="album-canvas" width="900" height="600"></canvas>
+      </div>
+
+      <!-- ПРАВАЯ ПАНЕЛЬ АЛЬБОМА -->
+      <aside class="side-card" id="album-right-card">
+        <div class="side-inner" id="album-actions"></div>
+        <div class="side-quote" id="album-quote">«Нити памяти сплетают историю маяка»</div>
+      </aside>
+    </div>
+  </div>
+</div>
+<!-- ОКНО ОБУЧЕНИЯ -->
+<div class="tutor-backdrop" id="tutorial-modal" onclick="if(event.target===this) closeTutorial()">
+  <div class="tutor-frame-box">
+    <iframe id="tutorial-iframe" title="Обучение"></iframe>
+  </div>
+</div>
+<img id="drag-ghost" class="drag-ghost" alt="" />
+<script src="scripts/paper_note.js" onerror="/* fallback */"></script>
+<script src="paper_note.js" onerror="/* fallback */"></script>
+<script src="scripts/gobelen_data.js" onerror="/* fallback */"></script>
+<script src="gobelen_data.js" onerror="/* fallback */"></script>
+<script src="scripts/levels.js" onerror="/* встроенный набор */"></script>
+<script src="scripts/dress_data.js" onerror="/* опционально */"></script>
+<script src="dress_data.js" onerror="/* fallback */"></script>
+<script>
+const IMGS = { 0:new Image(), 1:new Image(), 2:new Image(), 3:new Image(), 4:new Image(), 5:new Image() };
+IMGS[0].src='images/gobelen1.jpg'; IMGS[1].src='images/secret_gobelen1.jpg'; IMGS[2].src='images/gobelen2.jpg';
+IMGS[3].src='images/secret_gobelen2.jpg'; IMGS[4].src='images/gobelen3.jpg'; IMGS[5].src='images/secret_gobelen3.jpg';
+
+function loadFallbackImg(candidates, onFailAll = null) {
+  const im = new Image();
+  let idx = 0;
+  im.onerror = () => {
+    idx++;
+    if (idx < candidates.length) im.src = candidates[idx];
+    else if (onFailAll) onFailAll();
+  };
+  im.src = candidates[0];
+  return im;
+}
+
+let playImgFailed = false;
+const PLAY_IMG = loadFallbackImg(['images/play.jpg', 'images/play.png', 'play.jpg', 'play.png'], () => { playImgFailed = true; });
+const CHEST_BG_IMG = loadFallbackImg(['images/begin.png', 'images/begin.jpg', 'begin.png', 'begin.jpg']);
+const CHEST_LAYERS = [
+  { name: '6k', x: 1020, y: 360, width: 301, height: 364, centerX: 1170.5, centerY: 542, zIndex: 1 },
+  { name: '5k', x: 688,  y: 267, width: 244, height: 239, centerX: 810,    centerY: 386.5, zIndex: 2 },
+  { name: '4k', x: 932,  y: 279, width: 234, height: 216, centerX: 1049,   centerY: 387, zIndex: 3 },
+  { name: '3k', x: 339,  y: 231, width: 361, height: 338, centerX: 519.5,  centerY: 400, zIndex: 4 },
+  { name: '2k', x: 830,  y: 467, width: 316, height: 308, centerX: 988,    centerY: 621, zIndex: 5 },
+  { name: '1k', x: 238,  y: 386, width: 320, height: 312, centerX: 398,    centerY: 542, zIndex: 6 }
+].map(l => ({ ...l, img: loadFallbackImg([`images/${l.name}.png`, `${l.name}.png`]) }));
+
+// Случайные боковые иконки (icons/v1.png .. icons/v14.png)
+const SIDE_ICONS = Array.from({ length: 14 }, (_, i) => `icons/v${i + 1}.png`);
+const SIDE_QUOTES = [
+  '«Маленькие нити связывают большие истории»',
+  '«Свет маяка всегда ждёт того, кто помнит»',
+  '«Каждый стежок возвращает забытую память»',
+  '«В старом сундуке хранится тепло ушедших дней»',
+  '«Даже тонкая нить способна сшить время воедино»',
+  '«Между морем и небом звучит тихий шёпот волн»'
+];
+function applyRandomSideIcons(levelSeed) {
+  const n = SIDE_ICONS.length;
+  const idxL = Math.floor(Math.random() * n);
+  let idxR = Math.floor(Math.random() * n);
+  if (idxR === idxL) idxR = (idxL + 1) % n;
+  const leftCard = document.getElementById('left-side-card');
+  const rightCard = document.getElementById('right-side-card');
+  if (leftCard) leftCard.style.backgroundImage = `url('${SIDE_ICONS[idxL]}')`;
+  if (rightCard) rightCard.style.backgroundImage = `url('${SIDE_ICONS[idxR]}')`;
+  const rq = document.getElementById('right-quote');
+  if (rq) rq.textContent = SIDE_QUOTES[levelSeed % SIDE_QUOTES.length];
+}
+
+// === АУДИО ===
+const AUDIO_SCRIP = new Audio('sounds/scrip.mp3'); AUDIO_SCRIP.preload = 'auto';
+const AUDIO_STORY = new Audio('sounds/story.mp3'); AUDIO_STORY.preload = 'auto'; AUDIO_STORY.loop = true;
+let storyMusicActive = true, storyFadeTimer = null;
+
+function playCreakSound() {
+  if (muted) return;
+  try {
+    AUDIO_SCRIP.currentTime = 0; AUDIO_SCRIP.volume = 0.85;
+    const p = AUDIO_SCRIP.play();
+    if (p && p.catch) p.catch(() => { playTone(150, 0.35, 'sawtooth', 0.05, 95); });
+  } catch {}
+}
+function updateAudioPill() {
+  const pill = document.getElementById('audio-unlock-pill');
+  if (!pill) return;
+  const needHint = !muted && storyMusicActive && AUDIO_STORY.paused && document.getElementById('play-screen').classList.contains('show');
+  pill.classList.toggle('show', needHint);
+}
+function updateStoryMusic(shouldPlay, instant = false) {
+  clearInterval(storyFadeTimer);
+  if (muted) shouldPlay = false;
+  if (shouldPlay) {
+    try {
+      if (AUDIO_STORY.paused) {
+        AUDIO_STORY.volume = instant ? 0.45 : 0.12;
+        const p = AUDIO_STORY.play();
+        if (p && p.then) p.then(() => { updateAudioPill(); }).catch(() => { updateAudioPill(); });
+      }
+      if (!instant) {
+        storyFadeTimer = setInterval(() => {
+          if (AUDIO_STORY.paused) { clearInterval(storyFadeTimer); return; }
+          if (AUDIO_STORY.volume < 0.45) AUDIO_STORY.volume = Math.min(0.45, AUDIO_STORY.volume + 0.04);
+          else clearInterval(storyFadeTimer);
+        }, 60);
+      } else AUDIO_STORY.volume = 0.45;
+    } catch {}
+  } else {
+    updateAudioPill();
+    if (AUDIO_STORY.paused) return;
+    storyFadeTimer = setInterval(() => {
+      if (AUDIO_STORY.volume > 0.05) AUDIO_STORY.volume = Math.max(0, AUDIO_STORY.volume - 0.06);
+      else { AUDIO_STORY.pause(); AUDIO_STORY.volume = 0; clearInterval(storyFadeTimer); }
+    }, 50);
+  }
+}
+function unlockAudioOnGesture() {
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  if (storyMusicActive && !muted && AUDIO_STORY.paused) updateStoryMusic(true, true);
+}
+['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(ev => window.addEventListener(ev, unlockAudioOnGesture, { passive: true }));
+
+let audioCtx=null, muted=false;
+function playTone(f,d,t='sine',v=.08,s=null){
+  if(muted)return;
+  if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=t; o.frequency.setValueAtTime(f,audioCtx.currentTime);
+  if(s)o.frequency.exponentialRampToValueAtTime(s,audioCtx.currentTime+d);
+  g.gain.setValueAtTime(v,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);
+  o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+d);
+}
+function syncMuteUI(){
+  const btn = document.getElementById('menu-mute-btn');
+  if (btn) btn.textContent = muted ? '🔇 Звук и музыка: ВЫКЛ' : '🔊 Звук и музыка: ВКЛ';
+}
+function toggleMute(){
+  muted=!muted;
+  syncMuteUI();
+  updateStoryMusic(!muted && storyMusicActive, true);
+  try {
+    const ifr = document.getElementById('tutorial-iframe');
+    if (ifr && ifr.contentWindow) ifr.contentWindow.postMessage({ type: 'setMuted', muted }, '*');
+  } catch {}
+}
+function toggleTouchSide(){ document.getElementById('shell').classList.toggle('touch-landscape'); setTimeout(fitGameCanvas,30); }
+function dismissRotateHint(){ document.getElementById('rotate-overlay').classList.remove('active'); setTimeout(fitGameCanvas,30); }
+
+// === МЕНЮ ☰ ===
+function openMenu(){ syncMuteUI(); document.getElementById('menu-modal').classList.add('show'); }
+function closeMenu(){
+  document.getElementById('menu-modal').classList.remove('show');
+  const rb = document.getElementById('menu-reset-btn');
+  if (rb) { delete rb.dataset.confirm; rb.textContent = '🗑️ Сбросить весь прогресс'; }
+}
+function handleFullResetFromMenu(btn){
+  if (!btn.dataset.confirm) {
+    btn.dataset.confirm = '1';
+    btn.textContent = '⚠️ Точно обнулить ВСЁ? (нажми ещё раз)';
+    return;
+  }
+  delete btn.dataset.confirm;
+  btn.textContent = '🗑️ Сбросить весь прогресс';
+  solvedLevels.clear(); levelBeads={}; stitchedChapters.clear(); gobelenWork = {}; gobelenPuzzle = null; placedBeads={}; endingReached=false; endingAutoDone=false; blinkNextBtn=false; introSeen=false;
+  localStorage.removeItem(DRESS_SAVE_KEY);
+  saveProgress();
+  loadLevel(0);
+  closeMenu();
+  showToast('Весь прогресс Маяка и Мастерской сброшен!');
+}
+function exitGame(){
+  closeMenu();
+  try {
+    if (window.Capacitor?.Plugins?.App?.exitApp) { window.Capacitor.Plugins.App.exitApp(); return; }
+    if (navigator.app?.exitApp) { navigator.app.exitApp(); return; }
+  } catch {}
+  document.getElementById('play-screen').classList.add('show');
+  if (!playRaf) playRaf = requestAnimationFrame(drawPlayScreen);
+  showToast('Возврат на главный экран');
+}
+
+const TILE=46, fabricPatterns={};
+function makePattern(fn){ const s=48,off=document.createElement('canvas'); off.width=s; off.height=s; fn(off.getContext('2d'),s); return off; }
+function buildFabricPatterns(){
+  fabricPatterns.weave=makePattern((c,s)=>{ for(let i=0;i<s;i+=4){ c.fillStyle=i%8===0?'rgba(255,245,225,.05)':'rgba(15,10,5,.08)'; c.fillRect(i,0,2,s); c.fillRect(0,i,s,2); } });
+  fabricPatterns.linen=makePattern((c,s)=>{ c.fillStyle='#3b2d22'; c.fillRect(0,0,s,s); });
+}
+function hashSeed(a,b,c,d,st){ const h=Math.sin(a*12.9898+b*78.233+c*37.719+d*54.123+st*19.37)*43758.5453; return h-Math.floor(h); }
+function drawTornSegment(c,x1,y1,x2,y2,mf=false,amp=4.6){
+  if(mf)c.moveTo(x1,y1);
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),steps=Math.max(4,Math.round(len/7.5));
+  const swap=(x1>x2)||(x1===x2&&y1>y2), ax=swap?x2:x1, ay=swap?y2:y1, bx=swap?x1:x2, by=swap?y1:y2;
+  const cdx=bx-ax, cdy=by-ay, cnx=-cdy/(len||1), cny=cdx/(len||1);
+  for(let i=1;i<steps;i++){ const ci=swap?(steps-i):i, t=i/steps, r=hashSeed(Math.round(ax),Math.round(ay),Math.round(bx),Math.round(by),ci), n=(r*2-1)*amp*(ci%2===0?1.15:.65); c.lineTo(x1+dx*t+cnx*n,y1+dy*t+cny*n); }
+  c.lineTo(x2,y2);
+}
+function drawFrayedWisps(c,x1,y1,x2,y2,sid=1){
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),cnt=Math.max(2,Math.floor(len/11)),nx=-dy/(len||1),ny=dx/(len||1);
+  c.strokeStyle='rgba(235,215,185,.34)'; c.lineWidth=1; c.lineCap='round';
+  for(let i=1;i<cnt;i++){ const t=i/cnt,r=hashSeed(Math.round(x1),Math.round(y1),sid,i,7); if(r<.35)continue; const px=x1+dx*t,py=y1+dy*t,out=4+r*5,tilt=(r-.5)*5; c.beginPath(); c.moveTo(px,py); c.lineTo(px-nx*out+(dx/len)*tilt,py-ny*out+(dy/len)*tilt); c.stroke(); }
+}
+function traceTornPolygon(c,pts,amp=5){
+  c.beginPath(); c.moveTo(pts[0][0],pts[0][1]);
+  for(let i=0;i<pts.length;i++){ const a=pts[i],b=pts[(i+1)%pts.length]; drawTornSegment(c,a[0],a[1],b[0],b[1],false,amp); }
+  c.closePath();
+}
+function drawCrossStitchesAlongLine(c,x1,y1,x2,y2,sp=14,col='#d6ad6d',sz=3.5){
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),cnt=Math.max(1,Math.floor(len/sp)),ux=dx/(len||1),uy=dy/(len||1),nx=-uy,ny=ux;
+  c.strokeStyle=col; c.lineWidth=1.6; c.lineCap='round';
+  for(let i=1;i<cnt;i++){ const t=i/cnt,cx=x1+dx*t,cy=y1+dy*t; c.beginPath(); c.moveTo(cx-ux*sz-nx*sz,cy-uy*sz-ny*sz); c.lineTo(cx+ux*sz+nx*sz,cy+uy*sz+ny*sz); c.moveTo(cx-ux*sz+nx*sz,cy-uy*sz+ny*sz); c.lineTo(cx+ux*sz-nx*sz,cy+uy*sz-ny*sz); c.stroke(); }
+}
+function drawRealThreadPath(c,pts,cMain='#e6ad38',cLight='#fff0b3',w=4.2){
+  if(pts.length<2)return;
+  const trace=()=>{ c.beginPath(); c.moveTo(pts[0].x,pts[0].y); for(let i=1;i<pts.length-1;i++){ const mx=(pts[i].x+pts[i+1].x)/2,my=(pts[i].y+pts[i+1].y)/2; c.quadraticCurveTo(pts[i].x,pts[i].y,mx,my); } c.lineTo(pts[pts.length-1].x,pts[pts.length-1].y); };
+  c.save(); c.translate(0,2.5); trace(); c.strokeStyle='rgba(0,0,0,.5)'; c.lineWidth=w+2; c.lineCap='round'; c.lineJoin='round'; c.stroke(); c.restore();
+  trace(); c.strokeStyle='#6e4511'; c.lineWidth=w+1.4; c.lineCap='round'; c.lineJoin='round'; c.stroke();
+  trace(); c.strokeStyle=cMain; c.lineWidth=w; c.stroke();
+  trace(); c.strokeStyle=cLight; c.lineWidth=w*.45; c.setLineDash([4,5]); c.stroke(); c.setLineDash([]);
+}
+function drawBraidedBridge(c,x1,y1,x2,y2){
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),ux=dx/(len||1),uy=dy/(len||1),nx=-uy,ny=ux,steps=Math.max(12,Math.floor(len/4));
+  c.strokeStyle='rgba(0,0,0,.55)'; c.lineWidth=9; c.lineCap='round'; c.beginPath(); c.moveTo(x1,y1+5); c.lineTo(x2,y2+5); c.stroke();
+  for(const ph of [0,Math.PI]){
+    c.beginPath();
+    for(let i=0;i<=steps;i++){ const t=i/steps,amp=Math.sin(t*Math.PI)*3.2,off=Math.sin(t*len*.18+ph)*amp,px=x1+dx*t+nx*off,py=y1+dy*t+ny*off; if(i===0)c.moveTo(px,py); else c.lineTo(px,py); }
+    c.strokeStyle='#5c380c'; c.lineWidth=5.2; c.lineCap='round'; c.stroke();
+    c.strokeStyle=ph===0?'#f0b942':'#d69727'; c.lineWidth=3.4; c.stroke();
+    c.strokeStyle='#fff5c8'; c.lineWidth=1.2; c.setLineDash([3,5]); c.stroke(); c.setLineDash([]);
+  }
+  for(const [bx,by] of [[x1,y1],[x2,y2]]){ c.strokeStyle='#ffe599'; c.lineWidth=2.2; c.beginPath(); c.arc(bx,by,14.5,0,Math.PI*2); c.stroke(); }
+}
+
+const CHAPTERS=[
+  {id:0,title:"Глава I",albumTitle:"Гобелен I: «Старый Маяк»",introQuote:"«Бывают грустные истории...»",epilogue:"Это была история о смотрителе маяка...",secretText:"✦ Все 7 бусин на месте!",beadsTotal:7,beadSpots:[{x:54,y:33,kind:'star'},{x:167,y:54,kind:'star'},{x:225,y:84,kind:'beacon'},{x:297,y:50,kind:'moon'},{x:378,y:93,kind:'star'},{x:250,y:198,kind:'waves'},{x:333,y:168,kind:'hearth'}]}
+];
+const LEVELS=[
+  { chapter:0, name:"1. Тропа на холм", story:"Бывают грустные истории...", albumLine:"Тропа вилась через тихий зелёный холм...", winMessage:"Первый лоскут вшит!", width:11, height:5, spoolMax:6, bounds:{x1:1,y1:1,x2:7,y2:3}, crop:{rx:.03,ry:.60,rw:.42,rh:.36}, start:{x:1,y:3}, fixed:["           "," ....      "," ...B      "," .*..      ","           "], patches:[{id:"p1",stroke:"#b7d7f0",x:7,y:1,solvedX:5,solvedY:1,cells:["...","B.E","..."]}] }
+];
+
+if (window.GAME_DATA) {
+  if (Array.isArray(window.GAME_DATA.chapters)) {
+    CHAPTERS.length = 0;
+    CHAPTERS.push(...window.GAME_DATA.chapters);
+    CHAPTERS.forEach((ch, idx) => {
+      if (ch.imgFile) { IMGS[idx] = new Image(); IMGS[idx].src = ch.imgFile.includes('/') ? ch.imgFile : 'images/' + ch.imgFile; }
+    });
+  }
+  if (Array.isArray(window.GAME_DATA.levels)) {
+    LEVELS.length = 0;
+    window.GAME_DATA.levels.forEach(l => {
+      const copy = Object.assign({}, l);
+      if (typeof copy.hintText === 'string' && copy.hintText.trim()) { const ht = copy.hintText; copy.tutorial = () => ht; }
+      LEVELS.push(copy);
+    });
+  }
+}
+
+const SAVE_KEY='lighthouse_realart_v8';
+const DRESS_SAVE_KEY='dress_workshop_v4';
+const difficulty = 'collector';
+let stitchedChapters = new Set(), gobelenWork = {};
+let solvedLevels=new Set(), levelBeads={}, placedBeads={}, introSeen=false, hintVisible=false, endingReached=false, endingAutoDone=false, resetConfirmTimer=null;
+let blinkNextBtn = false;
+
+function loadProgress(){
+  try{ const raw=localStorage.getItem(SAVE_KEY); if(!raw)return; const d=JSON.parse(raw);
+    if(Array.isArray(d.stitched)) stitchedChapters = new Set(d.stitched);
+    if(d.gobelenWork) gobelenWork = d.gobelenWork;
+    if(Array.isArray(d.solved))solvedLevels=new Set(d.solved); if(d.beads)levelBeads=d.beads;
+    if(d.placedBeads)placedBeads=d.placedBeads; if(d.introSeen)introSeen=true;
+    if(d.endingReached)endingReached=true; if(d.endingAutoDone)endingAutoDone=true;
+  }catch{}
+}
+function saveProgress(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify({solved:[...solvedLevels],beads:levelBeads,placedBeads,introSeen,endingReached,endingAutoDone,stitched:[...stitchedChapters],gobelenWork,difficulty:'collector'})); }catch{} }
+
+function isEndingChapter(ci){ const ch=CHAPTERS[ci]; if(!ch)return false; return !!ch.isEnding || (ch.title && ch.title.toLowerCase().includes('конец')); }
+function getChapterLevels(ci){ return LEVELS.map((l,i)=>({l,i})).filter(o=>o.l.chapter===ci); }
+function isChapterSolved(ci){
+  if(!isChapterUnlocked(ci))return false;
+  const cl=getChapterLevels(ci);
+  if(cl.length===0) return isEndingChapter(ci);
+  return cl.every(o=>solvedLevels.has(o.i));
+}
+function getChapterBeadsCollected(ci){
+  const cl=getChapterLevels(ci), maxInLevels=cl.reduce((s,o)=>s+countLevelBeadsMax(o.l),0);
+  if(isEndingChapter(ci) && maxInLevels===0 && isChapterUnlocked(ci)) return CHAPTERS[ci].beadsTotal;
+  return LEVELS.reduce((sum,l,idx)=>l.chapter===ci?sum+(levelBeads[idx]||0):sum,0);
+}
+function getChapterBeadsPlaced(ci){ return (placedBeads[ci]?.length||0); }
+function getChapterAvailableBeads(ci){ return Math.max(0,getChapterBeadsCollected(ci)-getChapterBeadsPlaced(ci)); }
+function isChapterUnlocked(ci){
+  if(ci===0)return true;
+  const prev = ci - 1;
+  if(!CHAPTERS[prev])return false;
+  return isChapterSolved(prev) && getChapterBeadsPlaced(prev)>=CHAPTERS[prev].beadsTotal;
+}
+function isLevelUnlocked(idx){
+  const chap=LEVELS[idx].chapter; if(!isChapterUnlocked(chap))return false;
+  const chLevels=getChapterLevels(chap), pos=chLevels.findIndex(o=>o.i===idx);
+  return pos<=0 || solvedLevels.has(chLevels[pos-1].i);
+}
+function countLevelBeadsMax(lvl){ let n=0; for(const r of lvl.fixed) for(const ch of r) if(ch==='*')n++; for(const p of lvl.patches) for(const r of p.cells) for(const ch of r) if(ch==='*')n++; return n; }
+function countRemainingBeads(s=state){ let n=0; for(const r of s.fixed) for(const ch of r) if(ch==='*')n++; for(const p of s.patches) for(const r of p.cells) for(const ch of r) if(ch==='*')n++; return n; }
+
+let waitingForFirstNote = false;
+function updateChestButtonsUI(){
+  const nb = document.getElementById('take-needle-btn');
+  if (nb) {
+    const locked = waitingForFirstNote || isPaperReaderOpen();
+    nb.disabled = locked;
+    nb.title = locked ? 'Сначала дождись и прочитай записку на чердаке!' : 'Взять иглу и перейти к шитью';
+  }
+  const cb=document.getElementById('cont-btn');
+  if(cb){
+    cb.disabled=!endingReached;
+    cb.className='chest-big-btn'+(endingReached ? (' gold-btn' + (blinkNextBtn ? ' blink-cta' : '')) : '');
+    cb.textContent=endingReached?'✨ Дальше →':'🔒 Дальше';
+    cb.title=endingReached?'Перейти в мастерскую на чердаке':'Откроется после прохождения истории маяка';
+  }
+}
+
+function handleResetClick(btn){
+  if(!btn.dataset.confirm){
+    btn.dataset.confirm='1'; btn.textContent='Точно сбросить? (ещё раз)'; btn.style.borderColor='#ff6b6b'; btn.style.color='#ff8a8a';
+    clearTimeout(resetConfirmTimer); resetConfirmTimer=setTimeout(()=>{ delete btn.dataset.confirm; btn.textContent='Сброс'; btn.style.borderColor=''; btn.style.color=''; },3000);
+    return;
+  }
+  delete btn.dataset.confirm; clearTimeout(resetConfirmTimer);
+  solvedLevels.clear(); stitchedChapters.clear(); gobelenWork = {}; gobelenPuzzle = null; levelBeads={}; placedBeads={}; endingReached=false; endingAutoDone=false; blinkNextBtn=false; introSeen=false;
+  localStorage.removeItem(DRESS_SAVE_KEY);
+  saveProgress();
+  loadLevel(0); renderAlbumUI(); showToast('Прогресс сброшен');
+}
+
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+let currentChapterIdx=0, currentLevelIdx=0, albumChapterIdx=0, state=null, history=[], animating=false, toastTimer=null, sparks=[];
+let visPlayer={x:0,y:0,angle:0}, cachedPatterns=null, lastEmblemOk=false, walkQueue=[], highlightHalvesUntil=0, highlightBeadsUntil=0;
+
+function fitGameCanvas(){
+  const wrap=document.getElementById('canvas-wrap'); if(!wrap||!canvas.width||!canvas.height)return;
+  const cw=wrap.clientWidth-8, ch=wrap.clientHeight-8; if(cw<=0||ch<=0)return;
+  const ratio=canvas.width/canvas.height; let w=cw, h=cw/ratio; if(h>ch){ h=ch; w=ch*ratio; }
+  canvas.style.width=Math.floor(w)+'px'; canvas.style.height=Math.floor(h)+'px';
+}
+function fitAlbumCanvas(){
+  const ac=document.getElementById('album-canvas'), stage=document.getElementById('album-stage'); if(!ac||!stage)return;
+  const maxW=stage.clientWidth-6, maxH=stage.clientHeight-6; if(maxW<=0||maxH<=0)return;
+  const ratio=ac.width/ac.height; let w=maxW, h=maxW/ratio; if(h>maxH){ h=maxH; w=maxH*ratio; }
+  ac.style.width=Math.floor(w)+'px'; ac.style.height=Math.floor(h)+'px';
+}
+if(window.ResizeObserver) {
+  new ResizeObserver(()=>fitGameCanvas()).observe(document.getElementById('canvas-wrap'));
+  new ResizeObserver(()=>{ if(document.getElementById('album-modal').classList.contains('show')) fitAlbumCanvas(); }).observe(document.getElementById('album-stage'));
+}
+window.addEventListener('resize',()=>{ fitGameCanvas(); if(document.getElementById('album-modal').classList.contains('show'))fitAlbumCanvas(); });
+
+function initPatterns(){ if(cachedPatterns)return; buildFabricPatterns(); cachedPatterns={}; for(const [k,off] of Object.entries(fabricPatterns)) cachedPatterns[k]=ctx.createPattern(off,'repeat'); }
+function cloneState(s){ return JSON.parse(JSON.stringify(s)); }
+
+function loadLevel(idx){
+  if(!isLevelUnlocked(idx)){ showToast("Сначала пройди предыдущий фрагмент!"); return; }
+  initPatterns(); currentLevelIdx=idx; const lvl=LEVELS[idx];
+  currentChapterIdx=lvl.chapter; albumChapterIdx=lvl.chapter; hintVisible=false;
+  document.getElementById('hint-btn').classList.remove('hint-on');
+  canvas.width=lvl.width*TILE; canvas.height=lvl.height*TILE;
+  state={ chapter:lvl.chapter, width:lvl.width, height:lvl.height, spoolMax:lvl.spoolMax, bounds:lvl.bounds, crop:lvl.crop,
+    fixed:lvl.fixed.slice(), patches:lvl.patches.map(p=>({...p,visX:p.x,visY:p.y,cells:p.cells.slice()})),
+    player:{x:lvl.start.x,y:lvl.start.y,dx:1,dy:0}, thread:null, bridges:[], beadsCollected:0,
+    mending:false, mendStart:0, fillerGroups:[], won:false };
+  visPlayer={x:lvl.start.x,y:lvl.start.y,angle:0}; lastEmblemOk=isEmblemSolved();
+  history=[]; sparks=[]; walkQueue=[]; animating=false;
+  document.getElementById('win-overlay').classList.remove('show');
+  applyRandomSideIcons(idx);
+  renderChapters(); renderTabs(); updateUI();
+  requestAnimationFrame(fitGameCanvas);
+}
+function selectChapter(ci){
+  if(!isChapterUnlocked(ci)){
+    const prev = CHAPTERS[ci - 1];
+    showToast(prev ? `Сначала заверши «${prev.title}» и вшей весь бисер!` : 'Сначала заверши предыдущую главу!');
+    return;
+  }
+  const chLevels=getChapterLevels(ci);
+  if(chLevels.length===0){ albumChapterIdx=ci; openAlbum(); return; }
+  const nextUnsolved=chLevels.find(o=>!solvedLevels.has(o.i));
+  loadLevel(nextUnsolved ? nextUnsolved.i : chLevels[0].i);
+}
+function openTutorial(){
+  const modal = document.getElementById('tutorial-modal');
+  const ifr = document.getElementById('tutorial-iframe');
+  const targetSrc = `new_tutor.html?embedded=1&muted=${muted ? 1 : 0}`;
+  if (!ifr.getAttribute('src') || ifr.getAttribute('src') === 'about:blank') {
+    ifr.src = targetSrc;
+  } else {
+    try { ifr.contentWindow.postMessage({ type: 'setMuted', muted }, '*'); } catch {}
+  }
+  modal.classList.add('show');
+  playTone(520, .1, 'sine', .05, 660);
+  setTimeout(() => { try { ifr.contentWindow.focus(); } catch {} }, 80);
+}
+function closeTutorial(){
+  const modal = document.getElementById('tutorial-modal');
+  if (!modal.classList.contains('show')) return;
+  modal.classList.remove('show');
+  playTone(340, .08, 'sine', .04, 240);
+}
+window.addEventListener('message', (e) => {
+  if (e.data === 'closeTutorial' || e.data?.type === 'closeTutorial') closeTutorial();
+});
+function toggleHint(){
+  openTutorial();
+}
+function restartLevel(){ playTone(220,.12,'triangle',.06,150); loadLevel(currentLevelIdx); }
+function nextLevel(){
+  const curChap=LEVELS[currentLevelIdx].chapter, chLevels=getChapterLevels(curChap), pos=chLevels.findIndex(o=>o.i===currentLevelIdx);
+  if(pos>=0 && pos<chLevels.length-1){ loadLevel(chLevels[pos+1].i); return; }
+  for(let nc=curChap+1; nc<CHAPTERS.length; nc++){
+    if(isChapterUnlocked(nc) && getChapterLevels(nc).length>0){ selectChapter(nc); return; }
+  }
+  openAlbum();
+}
+function undo(){
+  if(animating||state.mending||history.length===0)return;
+  walkQueue=[]; state=history.pop(); state.patches.forEach(p=>{p.visX=p.x;p.visY=p.y;});
+  visPlayer.x=state.player.x; visPlayer.y=state.player.y; lastEmblemOk=isEmblemSolved();
+  document.getElementById('win-overlay').classList.remove('show'); playTone(300,.08,'sine',.05,240); updateUI();
+}
+function showToast(m){ const el=document.getElementById('toast'); el.textContent=m; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2800); }
+
+function getCellInfo(x,y,s=state){
+  if(x<0||y<0||x>=s.width||y>=s.height)return{ch:' ',owner:null};
+  for(const p of s.patches){ const lx=x-p.x,ly=y-p.y; if(ly>=0&&ly<p.cells.length&&lx>=0&&lx<p.cells[ly].length){ const ch=p.cells[ly][lx]; if(ch!==' ')return{ch,owner:p.id,patch:p}; } }
+  const fch=s.fixed[y][x]; if(fch!==' ')return{ch:fch,owner:'fixed',patch:null};
+  for(const br of s.bridges) if(br.cells.some(c=>c.x===x&&c.y===y))return{ch:'=',owner:'bridge',bridge:br,patch:null};
+  return{ch:' ',owner:null};
+}
+function isWalkable(x,y,s=state){ const ch=getCellInfo(x,y,s).ch; return ch==='.'||ch==='B'||ch==='E'||ch==='*'||ch==='L'||ch==='R'||ch==='='; }
+function canStep(fx,fy,dx,dy,s=state){
+  const nx=fx+dx,ny=fy+dy; if(!isWalkable(nx,ny,s))return false;
+  const f=getCellInfo(fx,fy,s),t=getCellInfo(nx,ny,s);
+  if(f.owner==='bridge'&&((f.bridge.axis==='h'&&dy!==0)||(f.bridge.axis==='v'&&dx!==0)))return false;
+  if(t.owner==='bridge'&&((t.bridge.axis==='h'&&dy!==0)||(t.bridge.axis==='v'&&dx!==0)))return false;
+  return true;
+}
+function isEmblemSolved(s=state){ for(let y=0;y<s.height;y++) for(let x=0;x<s.width;x++) if(getCellInfo(x,y,s).ch==='L'&&getCellInfo(x+1,y,s).ch!=='R')return false; return true; }
+function isExitUnlocked(s=state){ return isEmblemSolved(s) && countRemainingBeads(s)===0; }
+function canMovePatch(p,dx,dy,s=state){
+  for(let ly=0;ly<p.cells.length;ly++) for(let lx=0;lx<p.cells[ly].length;lx++){
+    if(p.cells[ly][lx]===' ')continue; const nx=p.x+lx+dx,ny=p.y+ly+dy;
+    if(nx<0||ny<0||nx>=s.width||ny>=s.height||s.fixed[ny][nx]!==' ')return false;
+    for(const o of s.patches){ if(o.id===p.id)continue; const ox=nx-o.x,oy=ny-o.y; if(oy>=0&&oy<o.cells.length&&ox>=0&&ox<o.cells[oy].length&&o.cells[oy][ox]!==' ')return false; }
+  }
+  return true;
+}
+
+function isStraightUnblocked(x1,y1,x2,y2,s=state){
+  if(x1!==x2 && y1!==y2) return false;
+  const dx=Math.sign(x2-x1), dy=Math.sign(y2-y1), steps=Math.max(Math.abs(x2-x1),Math.abs(y2-y1));
+  if(steps===0) return false;
+  for(let i=1;i<steps;i++){ if(getCellInfo(x1+dx*i, y1+dy*i, s).ch==='#') return false; }
+  return true;
+}
+
+function findCastInDir(px,py,dx,dy,sp,usedLen){
+  if(dx===0&&dy===0)return null;
+  const maxD=Math.max(state.width,state.height);
+  for(let d=1;d<=maxD;d++){
+    const cx=px+dx*d,cy=py+dy*d; if(cx<0||cy<0||cx>=state.width||cy>=state.height)break;
+    const info=getCellInfo(cx,cy); if(info.ch==='#')break;
+    if(info.ch==='B'){
+      if(cx===sp.x&&cy===sp.y)return null;
+      if(!isStraightUnblocked(sp.x,sp.y,cx,cy))return null;
+      return{x:cx,y:cy,dist:d,tooFar:usedLen+d>state.spoolMax,info};
+    }
+  }
+  return null;
+}
+function findCastTarget(){ return state.thread ? findCastInDir(state.player.x,state.player.y,state.player.dx,state.player.dy,state.thread.path[0],state.thread.path.length-1) : null; }
+
+function simulateAction(sp,et){
+  if(sp.x!==et.x && sp.y!==et.y) return{error:"Можно тянуть только по прямой (горизонтали или вертикали)!"};
+  if(!isStraightUnblocked(sp.x,sp.y,et.x,et.y)) return{error:"Узел на пути мешает протянуть нить!"};
+  const i1=getCellInfo(sp.x,sp.y),i2=et.info,o1=i1.owner,o2=i2.owner;
+  if(o1==='fixed'&&o2==='fixed'){
+    const dx=et.x-sp.x,dy=et.y-sp.y;
+    const sx=Math.sign(dx),sy=Math.sign(dy),steps=Math.max(Math.abs(dx),Math.abs(dy)),cells=[];
+    for(let i=1;i<steps;i++){ const bx=sp.x+sx*i,by=sp.y+sy*i,c=getCellInfo(bx,by); if(c.ch==='#')return{error:"Узел мешает!"}; if(c.ch===' ')cells.push({x:bx,y:by}); }
+    if(cells.length===0)return{error:"Между пуговицами уже есть ткань!"};
+    return{isBridge:true,axis:dx!==0?'h':'v',cells,from:{x:sp.x,y:sp.y},to:{x:et.x,y:et.y}};
+  }
+  if(o1===o2)return{error:"Обе пуговицы на одном лоскуте!"};
+  let mId=null,tx=0,ty=0,ax=0,ay=0;
+  if(o1==='fixed'){mId=o2;ax=et.x;ay=et.y;tx=sp.x;ty=sp.y;}
+  else{mId=o2!=='fixed'?o2:o1; if(o2!=='fixed'){ax=et.x;ay=et.y;tx=sp.x;ty=sp.y;}else{ax=sp.x;ay=sp.y;tx=et.x;ty=et.y;}}
+  const sim=cloneState(state),patch=sim.patches.find(p=>p.id===mId),spx=patch.x,spy=patch.y;
+  let sdx=tx-ax,sdy=ty-ay,mc=0,safe=20;
+  while((sdx!==0||sdy!==0)&&safe-->0){
+    let mv=false; const sx=Math.sign(sdx),sy=Math.sign(sdy);
+    if(sx!==0&&canMovePatch(patch,sx,0,sim)){patch.x+=sx;sdx-=sx;mv=true;mc++;}
+    else if(sy!==0&&canMovePatch(patch,0,sy,sim)){patch.y+=sy;sdy-=sy;mv=true;mc++;}
+    if(!mv)break;
+  }
+  return{isBridge:false,patchId:mId,fromX:spx,fromY:spy,toX:patch.x,toY:patch.y,dx:patch.x-spx,dy:patch.y-spy,movedCount:mc};
+}
+
+function getAllPreviewPulls(){
+  if(!state.thread||animating||state.mending||state.won)return [];
+  const sp=state.thread.path[0], {x,y}=state.player, ci=getCellInfo(x,y);
+  const pulls = [], seenTargets = new Set();
+  const addTgt = (tgt) => {
+    if(!tgt) return;
+    const k = `${tgt.x},${tgt.y}`;
+    if(seenTargets.has(k)) return;
+    seenTargets.add(k);
+    const sim = simulateAction(sp, tgt);
+    if(!sim.error && (sim.isBridge || sim.movedCount > 0)){
+      sim.target = { x: tgt.x, y: tgt.y };
+      pulls.push(sim);
+    }
+  };
+  if(ci.ch==='B' && (x!==sp.x || y!==sp.y) && (x===sp.x || y===sp.y)) addTgt({x, y, info: ci});
+  const c = findCastTarget();
+  if(c && !c.tooFar) addTgt(c);
+  getReachableButtons().forEach(key => {
+    const [bx, by] = key.split(',').map(Number);
+    addTgt({x: bx, y: by, info: getCellInfo(bx, by)});
+  });
+  return pulls;
+}
+function getPreviewPull(){ const p = getAllPreviewPulls(); return p.length > 0 ? p[0] : null; }
+
+function getReachableButtons(){
+  if(!state.thread||animating||state.mending||state.won)return new Set();
+  const sp=state.thread.path[0], used=state.thread.path.length-1, res=new Set();
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const tgt=findCastInDir(state.player.x,state.player.y,dx,dy,sp,used);
+    if(tgt&&!tgt.tooFar){ const sim=simulateAction(sp,tgt); if(!sim.error&&(sim.isBridge||sim.movedCount>0)) res.add(`${tgt.x},${tgt.y}`); }
+  }
+  for(let y=0;y<state.height;y++) for(let x=0;x<state.width;x++){
+    if(x===sp.x&&y===sp.y)continue;
+    if(x!==sp.x&&y!==sp.y)continue;
+    const info=getCellInfo(x,y); if(info.ch!=='B')continue;
+    const key=`${x},${y}`; if(res.has(key))continue;
+    const sim=simulateAction(sp,{x,y,info}); if(sim.error||(!sim.isBridge&&sim.movedCount===0))continue;
+    const path=findPathTo(x,y); if(path&&path.length>0) res.add(key);
+  }
+  return res;
+}
+
+function tryMove(dx,dy,fromAuto=false){
+  if(animating||state.mending||state.won)return false;
+  if(!fromAuto)walkQueue=[];
+  state.player.dx=dx; state.player.dy=dy;
+  if(!canStep(state.player.x,state.player.y,dx,dy)){ playTone(130,.05,'sine',.035); updateUI(); return false; }
+  const nx=state.player.x+dx,ny=state.player.y+dy;
+  if(state.thread){
+    const path=state.thread.path;
+    if(path.length>=2&&path[path.length-2].x===nx&&path[path.length-2].y===ny){
+      history.push(cloneState(state)); path.pop(); state.player.x=nx; state.player.y=ny;
+      playTone(360,.05,'sine',.04); collectBeadAt(nx,ny); updateUI(); return true;
+    }
+    if(path.some(pt=>pt.x===nx&&pt.y===ny)){ showToast("Нельзя пересекать свою нить!"); playTone(150,.09,'sawtooth',.04); return false; }
+    if(path.length-1>=state.spoolMax){ showToast("Нить закончилась! Вернись или Назад."); playTone(150,.09,'sawtooth',.04); return false; }
+    history.push(cloneState(state)); path.push({x:nx,y:ny});
+  }else history.push(cloneState(state));
+  state.player.x=nx; state.player.y=ny; playTone(260+Math.random()*40,.04,'triangle',.035);
+  collectBeadAt(nx,ny); checkWin(); updateUI(); return true;
+}
+function findPathTo(tx,ty){
+  const sx=state.player.x,sy=state.player.y; if(sx===tx&&sy===ty)return[]; if(!isWalkable(tx,ty))return null;
+  const blk=new Set(); if(state.thread)state.thread.path.forEach(p=>blk.add(`${p.x},${p.y}`));
+  const q=[{x:sx,y:sy,path:[]}],vis=new Set([`${sx},${sy}`]),ml=state.thread?(state.spoolMax-(state.thread.path.length-1)):60;
+  while(q.length>0){
+    const cur=q.shift(); if(cur.path.length>=ml)continue;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=cur.x+dx,ny=cur.y+dy,k=`${nx},${ny}`;
+      if(vis.has(k)||blk.has(k)||!canStep(cur.x,cur.y,dx,dy))continue;
+      const np=[...cur.path,{dx,dy}]; if(nx===tx&&ny===ty)return np; vis.add(k); q.push({x:nx,y:ny,path:np});
+    }
+  }
+  return null;
+}
+function stepWalkQueue(){
+  if(walkQueue.length===0||state.won||state.mending||animating){walkQueue=[];return;}
+  const st=walkQueue.shift();
+  if(tryMove(st.dx,st.dy,true)&&walkQueue.length>0&&!state.won&&!state.mending)setTimeout(stepWalkQueue,65);
+  else walkQueue=[];
+}
+function collectBeadAt(x,y){
+  const info=getCellInfo(x,y); if(info.ch!=='*')return;
+  if(info.owner==='fixed'){const r=state.fixed[y];state.fixed[y]=r.slice(0,x)+'.'+r.slice(x+1);}
+  else if(info.patch){const lx=x-info.patch.x,ly=y-info.patch.y,r=info.patch.cells[ly];info.patch.cells[ly]=r.slice(0,lx)+'.'+r.slice(lx+1);}
+  state.beadsCollected+=1; playTone(680,.09,'sine',.07,980);
+  const spec=CHAPTERS[state.chapter].specialColor;
+  const msg = spec==='red'?"Найден особый алый бисер сердца ♥":(spec==='yellow'?"Найден особый жёлтый бисер маяка ✦":(spec==='orange'?"Найден особый оранжевый бисер свечи ✦":(spec==='green'?"Найден особый зелёный бисер горизонта ✦":"Собран бисер для гобелена ✦")));
+  showToast(msg);
+  for(let i=0;i<12;i++)sparks.push({x:x*TILE+TILE/2,y:y*TILE+TILE/2,vx:(Math.random()-.5)*3.2,vy:(Math.random()-.5)*3.2,life:1});
+}
+function doAction(){
+  if(animating||state.mending||state.won)return;
+  walkQueue=[]; const{x,y}=state.player,ci=getCellInfo(x,y);
+  if(!state.thread){
+    if(ci.ch==='B'){history.push(cloneState(state));state.thread={path:[{x,y}],startOwner:ci.owner};playTone(520,.08,'sine',.06,660);updateUI();}
+    else{showToast("Встань на пуговицу, чтобы привязать нить!");playTone(180,.07,'sine',.04);}
+    return;
+  }
+  const sp=state.thread.path[0],tgt=findCastTarget();
+  if(state.thread.path.length===1&&x===sp.x&&y===sp.y){
+    if(tgt){if(tgt.tooFar){showToast("Слишком далеко — не хватит нити!");return;}history.push(cloneState(state));executeAction(sp,tgt);return;}
+    history.push(cloneState(state));state.thread=null;playTone(300,.07,'sine',.04,200);updateUI();return;
+  }
+  if(ci.ch==='B'&&(x!==sp.x||y!==sp.y)){history.push(cloneState(state));executeAction(sp,{x,y,info:ci});return;}
+  if(tgt){if(tgt.tooFar){showToast("Слишком далеко — не хватит нити!");return;}history.push(cloneState(state));executeAction(sp,tgt);return;}
+  showToast("Можно соединять только пуговицы строго по прямой (горизонтали/вертикали)!"); playTone(180,.08,'sine',.04);
+}
+function executeAction(sp,et){
+  const sim=simulateAction(sp,et);
+  if(sim.error){showToast(sim.error);state.thread=null;updateUI();return;}
+  if(sim.isBridge){
+    state.bridges.push({axis:sim.axis,cells:sim.cells,from:sim.from,to:sim.to}); state.thread=null;
+    playTone(440,.14,'sine',.07,680); showToast("Плетёный мостик натянут — иди строго по нему!");
+    sim.cells.forEach(c=>{for(let i=0;i<6;i++)sparks.push({x:c.x*TILE+TILE/2,y:c.y*TILE+TILE/2,vx:(Math.random()-.5)*2,vy:(Math.random()-.5)*2,life:1});});
+    updateUI(); return;
+  }
+  if(sim.movedCount===0){showToast("Лоскут упёрся и не может сдвинуться!");state.thread=null;playTone(160,.12,'sawtooth',.04);updateUI();return;}
+  const patch=state.patches.find(p=>p.id===sim.patchId),onM=getCellInfo(state.player.x,state.player.y).owner===patch.id;
+  patch.x=sim.toX; patch.y=sim.toY; if(onM){state.player.x+=sim.dx;state.player.y+=sim.dy;}
+  animating=true; state.thread=null; playTone(320,.22,'triangle',.08,640);
+  for(let i=0;i<14;i++)sparks.push({x:(patch.x+Math.random()*patch.cells[0].length)*TILE,y:(patch.y+Math.random()*patch.cells.length)*TILE,vx:(Math.random()-.5)*2.8,vy:(Math.random()-.5)*2.8-.8,life:1});
+  setTimeout(()=>{
+    animating=false; const ok=isEmblemSolved();
+    if(!lastEmblemOk&&ok){playTone(587,.12,'sine',.08);setTimeout(()=>playTone(880,.22,'sine',.08),110);showToast("Половинки соединились!");}
+    else playTone(580,.12,'sine',.06,740);
+    lastEmblemOk=ok; checkWin(); updateUI();
+  },240);
+}
+
+function buildFillerGroups() {
+  const b=state.bounds, midX=(b.x1+b.x2)/2, leftTiles=[], rightTiles=[];
+  const inPlacePatchAt=(wx,wy)=>state.patches.some(p=>{
+    if(p.x!==p.solvedX||p.y!==p.solvedY)return false;
+    const lx=wx-p.x, ly=wy-p.y;
+    return ly>=0&&ly<p.cells.length&&lx>=0&&lx<p.cells[ly].length&&p.cells[ly][lx]!==' ';
+  });
+  for(let wy=b.y1;wy<=b.y2;wy++) for(let wx=b.x1;wx<=b.x2;wx++){
+    if(state.fixed[wy]?.[wx]&&state.fixed[wy][wx]!==' ') continue;
+    if(inPlacePatchAt(wx,wy)) continue;
+    if(wx<=midX) leftTiles.push({wx,wy}); else rightTiles.push({wx,wy});
+  }
+  const groups=[];
+  if(leftTiles.length>0) groups.push({ tiles:leftTiles, offX:-6, offY:0, delay:0.15 });
+  if(rightTiles.length>0) groups.push({ tiles:rightTiles, offX:6, offY:0, delay:0.35 });
+  return groups;
+}
+
+function checkWin(){
+  if(getCellInfo(state.player.x,state.player.y).ch!=='E')return;
+  if(!isEmblemSolved()){ highlightHalvesUntil=performance.now()+1800; showToast("Замок закрыт! Сначала соедини помеченные половинки."); playTone(170,.14,'sawtooth',.05); return; }
+  if(countRemainingBeads()>0){ highlightBeadsUntil=performance.now()+2000; showToast(`Сначала забери весь бисер ✦ (${countRemainingBeads()}) — без него выход закрыт!`); playTone(190,.16,'sawtooth',.05); return; }
+  state.fillerGroups=buildFillerGroups();
+  state.mending=true; state.mendStart=performance.now(); walkQueue=[];
+  solvedLevels.add(currentLevelIdx); levelBeads[currentLevelIdx]=Math.max(levelBeads[currentLevelIdx]||0,state.beadsCollected);
+  saveProgress(); renderChapters(); renderTabs(); updateHeaderCounts();
+  playTone(523,.12,'sine',.07); setTimeout(()=>playTone(659,.12,'sine',.07),120); setTimeout(()=>playTone(784,.26,'sine',.08),240); setTimeout(()=>playTone(1046,.3,'sine',.06),400);
+  const tidx=currentLevelIdx;
+  setTimeout(()=>{
+    if(!state||!state.mending||currentLevelIdx!==tidx)return;
+    state.won=true; const lvl=LEVELS[currentLevelIdx], chLevels=getChapterLevels(lvl.chapter);
+    if(chLevels[chLevels.length-1].i===currentLevelIdx){ albumChapterIdx=lvl.chapter; openAlbum(); return; }
+    document.getElementById('win-title').textContent="Фрагмент сшит!";
+    document.getElementById('win-text').textContent=lvl.winMessage;
+    document.getElementById('win-actions').innerHTML=`<button class="album-btn" onclick="openAlbum()">Гобелен</button><button class="primary" onclick="nextLevel()">Следующий фрагмент →</button>`;
+    document.getElementById('win-overlay').classList.add('show');
+  },2100);
+}
+
+function getAspectCrop(img, cr, bw, bh){
+  const iw=img.naturalWidth, ih=img.naturalHeight, targetRatio=bw/bh;
+  let pixW=cr.rw*iw, pixH=cr.rh*ih;
+  if(pixW/pixH > targetRatio) pixW = pixH*targetRatio; else pixH = pixW/targetRatio;
+  const cx=cr.rx+cr.rw/2, cy=cr.ry+cr.rh/2, rw=pixW/iw, rh=pixH/ih;
+  return {rx:Math.max(0,Math.min(1-rw,cx-rw/2)), ry:Math.max(0,Math.min(1-rh,cy-rh/2)), rw, rh};
+}
+function drawChapterImageCrop(c, chapIdx, cr, u0, v0, du, dv, dx, dy, dw, dh) {
+  const img = IMGS[chapIdx];
+  if (img && img.complete && img.naturalWidth > 0) {
+    const sx = Math.max(0, Math.min(img.naturalWidth - 2, (cr.rx + u0 * cr.rw) * img.naturalWidth));
+    const sy = Math.max(0, Math.min(img.naturalHeight - 2, (cr.ry + v0 * cr.rh) * img.naturalHeight));
+    c.drawImage(img, sx, sy, du * cr.rw * img.naturalWidth, dv * cr.rh * img.naturalHeight, dx, dy, dw, dh);
+    return true;
+  }
+  return false;
+}
+function drawRealImageTiles(c, cells, offsetX, offsetY, solvedBaseX, solvedBaseY) {
+  const b=state.bounds, bw=b.x2-b.x1+1, bh=b.y2-b.y1+1, img=IMGS[state.chapter], hasImg=img&&img.complete&&img.naturalWidth>0, isSec=CHAPTERS[state.chapter].secret;
+  const acr=hasImg?getAspectCrop(img,state.crop,bw,bh):state.crop;
+  for(let ly=0;ly<cells.length;ly++) for(let lx=0;lx<cells[ly].length;lx++){
+    if(cells[ly][lx]===' ')continue;
+    const u=(solvedBaseX+lx-b.x1)/bw, v=(solvedBaseY+ly-b.y1)/bh, px=(offsetX+lx)*TILE, py=(offsetY+ly)*TILE;
+    if(hasImg) drawChapterImageCrop(c,state.chapter,acr,u,v,1/bw,1/bh,px,py,TILE,TILE);
+    else if(isSec){ c.fillStyle=((solvedBaseX+lx+solvedBaseY+ly)%2===0)?'#1b1221':'#23172b'; c.fillRect(px,py,TILE,TILE); }
+  }
+}
+function drawMendingUnderlay(nowMs) {
+  const img=IMGS[state.chapter], hasImg=img&&img.complete&&img.naturalWidth>0, isSec=CHAPTERS[state.chapter].secret;
+  const b=state.bounds, bw=b.x2-b.x1+1, bh=b.y2-b.y1+1, acr=hasImg?getAspectCrop(img,state.crop,bw,bh):state.crop, elapsed=(nowMs-state.mendStart)/1000;
+  for(const grp of state.fillerGroups){
+    const rawT=Math.max(0,Math.min(1,(elapsed-grp.delay)/0.85)), ease=1-Math.pow(1-rawT,3), dx=grp.offX*(1-ease), dy=grp.offY*(1-ease);
+    ctx.save(); ctx.beginPath();
+    for(const ft of grp.tiles) ctx.rect((ft.wx+dx)*TILE,(ft.wy+dy)*TILE,TILE+0.5,TILE+0.5);
+    ctx.clip();
+    for(const ft of grp.tiles){
+      const px=(ft.wx+dx)*TILE, py=(ft.wy+dy)*TILE;
+      ctx.fillStyle=cachedPatterns.linen; ctx.fillRect(px,py,TILE+1,TILE+1);
+      if(hasImg) drawChapterImageCrop(ctx,state.chapter,acr,(ft.wx-b.x1)/bw,(ft.wy-b.y1)/bh,1/bw,1/bh,px,py,TILE+0.6,TILE+0.6);
+      else if(isSec){ ctx.fillStyle='#1b1221'; ctx.fillRect(px,py,TILE+1,TILE+1); }
+      ctx.fillStyle=cachedPatterns.weave; ctx.fillRect(px,py,TILE+1,TILE+1);
+    }
+    ctx.restore();
+  }
+}
+function drawCleanMending(nowMs) {
+  const img=IMGS[state.chapter], hasImg=img&&img.complete&&img.naturalWidth>0, isSec=CHAPTERS[state.chapter].secret;
+  const b=state.bounds, bw=b.x2-b.x1+1, bh=b.y2-b.y1+1, acr=hasImg?getAspectCrop(img,state.crop,bw,bh):state.crop, elapsed=(nowMs-state.mendStart)/1000;
+  if(elapsed<1.2)return;
+  const x1=b.x1*TILE, y1=b.y1*TILE, x2=(b.x2+1)*TILE, y2=(b.y2+1)*TILE, fade=Math.min(1,(elapsed-1.2)/0.35);
+  ctx.save(); ctx.globalAlpha=fade;
+  traceTornPolygon(ctx,[[x1,y1],[x2,y1],[x2,y2],[x1,y2]],4.5); ctx.clip();
+  if(hasImg) drawChapterImageCrop(ctx,state.chapter,acr,0,0,1,1,x1,y1,x2-x1,y2-y1);
+  ctx.fillStyle=cachedPatterns.weave; ctx.fillRect(x1,y1,x2-x1,y2-y1);
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha=fade*0.9;
+  traceTornPolygon(ctx,[[x1,y1],[x2,y1],[x2,y2],[x1,y2]],4.5);
+  ctx.strokeStyle=isSec?'#e06c9f':'#ffd97d'; ctx.lineWidth=2.4; ctx.stroke();
+  ctx.restore();
+}
+function rRect(c,x,y,w,h,r){ c.beginPath(); if(c.roundRect)c.roundRect(x,y,w,h,r); else c.rect(x,y,w,h); }
+function drawTornClothBlock(cells,ox,oy,sc,solvedX,solvedY,ua=1,sid=1,isMovable=false){
+  const has=(lx,ly)=>ly>=0&&ly<cells.length&&lx>=0&&lx<cells[ly].length&&cells[ly][lx]!==' ';
+  // Движимый пазл визуально приподнят более плотной тенью, а неподвижный лежит ровно на столе
+  ctx.fillStyle=isMovable?'rgba(0,0,0,.78)':'rgba(0,0,0,.36)';
+  const shX=isMovable?6:2, shY=isMovable?8:3;
+  for(let ly=0;ly<cells.length;ly++)for(let lx=0;lx<cells[ly].length;lx++)if(has(lx,ly)){rRect(ctx,(ox+lx)*TILE+shX,(oy+ly)*TILE+shY,TILE,TILE,4);ctx.fill();}
+  for(let ly=0;ly<cells.length;ly++)for(let lx=0;lx<cells[ly].length;lx++){
+    if(!has(lx,ly))continue; const px=(ox+lx)*TILE,py=(oy+ly)*TILE;
+    if(!has(lx,ly-1))drawFrayedWisps(ctx,px,py,px+TILE,py,sid);
+    if(!has(lx+1,ly))drawFrayedWisps(ctx,px+TILE,py,px+TILE,py+TILE,sid);
+    if(!has(lx,ly+1))drawFrayedWisps(ctx,px+TILE,py+TILE,px,py+TILE,sid);
+    if(!has(lx-1,ly))drawFrayedWisps(ctx,px,py+TILE,px,py,sid);
+  }
+  ctx.save(); ctx.beginPath();
+  for(let ly=0;ly<cells.length;ly++)for(let lx=0;lx<cells[ly].length;lx++){
+    if(!has(lx,ly))continue; const px=(ox+lx)*TILE,py=(oy+ly)*TILE; ctx.moveTo(px,py);
+    if(!has(lx,ly-1))drawTornSegment(ctx,px,py,px+TILE,py,false,4.5);else ctx.lineTo(px+TILE,py);
+    if(!has(lx+1,ly))drawTornSegment(ctx,px+TILE,py,px+TILE,py+TILE,false,4.5);else ctx.lineTo(px+TILE,py+TILE);
+    if(!has(lx,ly+1))drawTornSegment(ctx,px+TILE,py+TILE,px,py+TILE,false,4.5);else ctx.lineTo(px,py+TILE);
+    if(!has(lx-1,ly))drawTornSegment(ctx,px,py+TILE,px,py,false,4.5);else ctx.lineTo(px,py);
+    ctx.closePath();
+  }
+  ctx.clip();
+  ctx.fillStyle=cachedPatterns.linen; ctx.fillRect(0,0,canvas.width,canvas.height);
+  drawRealImageTiles(ctx, cells, ox, oy, solvedX, solvedY);
+  ctx.fillStyle=cachedPatterns.weave; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.restore();
+  if(ua>.02){
+    ctx.save(); ctx.globalAlpha=ua;
+    for(let ly=0;ly<cells.length;ly++)for(let lx=0;lx<cells[ly].length;lx++){
+      if(!has(lx,ly))continue; const px=(ox+lx)*TILE,py=(oy+ly)*TILE;
+      ctx.strokeStyle='rgba(0,0,0,.18)'; ctx.lineWidth=1; ctx.strokeRect(px+.5,py+.5,TILE-1,TILE-1);
+    }
+    if(!isMovable){
+      // Недвижимая основа: спокойный тёмный край без яркой рамки
+      for(let ly=0;ly<cells.length;ly++)for(let lx=0;lx<cells[ly].length;lx++){
+        if(!has(lx,ly))continue; const px=(ox+lx)*TILE,py=(oy+ly)*TILE;
+        ctx.strokeStyle='rgba(12,8,5,.5)'; ctx.lineWidth=1.8;
+        if(!has(lx,ly-1)){ctx.beginPath();ctx.moveTo(px+1,py+1);ctx.lineTo(px+TILE-1,py+1);ctx.stroke();}
+        if(!has(lx,ly+1)){ctx.beginPath();ctx.moveTo(px+1,py+TILE-1);ctx.lineTo(px+TILE-1,py+TILE-1);ctx.stroke();}
+        if(!has(lx-1,ly)){ctx.beginPath();ctx.moveTo(px+1,py+1);ctx.lineTo(px+1,py+TILE-1);ctx.stroke();}
+        if(!has(lx+1,ly)){ctx.beginPath();ctx.moveTo(px+TILE-1,py+1);ctx.lineTo(px+TILE-1,py+TILE-1);ctx.stroke();}
+      }
+    }else{
+      // Движимый пазл: 1) плотная тёмная подложка, 2) яркий толстый пунктир, 3) уголки-скобки
+      const drawEdges=(strokeCol, lw, dash)=>{
+        ctx.strokeStyle=strokeCol; ctx.lineWidth=lw; ctx.lineCap='round'; ctx.setLineDash(dash);
+        for(let ly=0;ly<cells.length;ly++)for(let lx=0;lx<cells[ly].length;lx++){
+          if(!has(lx,ly))continue; const px=(ox+lx)*TILE,py=(oy+ly)*TILE;
+          if(!has(lx,ly-1)){ctx.beginPath();ctx.moveTo(px+2,py+2.5);ctx.lineTo(px+TILE-2,py+2.5);ctx.stroke();}
+          if(!has(lx,ly+1)){ctx.beginPath();ctx.moveTo(px+2,py+TILE-2.5);ctx.lineTo(px+TILE-2,py+TILE-2.5);ctx.stroke();}
+          if(!has(lx-1,ly)){ctx.beginPath();ctx.moveTo(px+2.5,py+2);ctx.lineTo(px+2.5,py+TILE-2);ctx.stroke();}
+          if(!has(lx+1,ly)){ctx.beginPath();ctx.moveTo(px+TILE-2.5,py+2);ctx.lineTo(px+TILE-2.5,py+TILE-2);ctx.stroke();}
+        }
+        ctx.setLineDash([]);
+      };
+      drawEdges('rgba(10,7,5,0.92)', 5.4, []);
+      ctx.save(); ctx.shadowColor=sc; ctx.shadowBlur=7; drawEdges(sc, 2.8, [7, 4]); ctx.restore();
+      for(let ly=0;ly<cells.length;ly++)for(let lx=0;lx<cells[ly].length;lx++){
+        if(!has(lx,ly))continue; const px=(ox+lx)*TILE,py=(oy+ly)*TILE;
+        const corners=[];
+        if(!has(lx-1,ly)&&!has(lx,ly-1))corners.push([px+2.5,py+2.5,1,1]);
+        if(!has(lx+1,ly)&&!has(lx,ly-1))corners.push([px+TILE-2.5,py+2.5,-1,1]);
+        if(!has(lx-1,ly)&&!has(lx,ly+1))corners.push([px+2.5,py+TILE-2.5,1,-1]);
+        if(!has(lx+1,ly)&&!has(lx,ly+1))corners.push([px+TILE-2.5,py+TILE-2.5,-1,-1]);
+        corners.forEach(([cx,cy,sx,sy])=>{
+          ctx.strokeStyle='rgba(10,7,5,0.95)'; ctx.lineWidth=4.4;
+          ctx.beginPath(); ctx.moveTo(cx+sx*7,cy); ctx.lineTo(cx,cy); ctx.lineTo(cx,cy+sy*7); ctx.stroke();
+          ctx.strokeStyle='#fff6d6'; ctx.lineWidth=2.0;
+          ctx.beginPath(); ctx.moveTo(cx+sx*7,cy); ctx.lineTo(cx,cy); ctx.lineTo(cx,cy+sy*7); ctx.stroke();
+        });
+      }
+    }
+    ctx.restore();
+  }
+}
+function drawTileObjects(cells,ox,oy,t,emblemOk,exitOk,ua,nowMs,reachableSet,themeMap){
+  if(ua<=.02)return;
+  ctx.save(); ctx.globalAlpha=ua;
+  const uf=nowMs<highlightHalvesUntil, bf=nowMs<highlightBeadsUntil, specCol=CHAPTERS[state.chapter].specialColor;
+  for(let ly=0;ly<cells.length;ly++)for(let lx=0;lx<cells[ly].length;lx++){
+    const ch=cells[ly][lx]; if(ch==='.'||ch===' ')continue;
+    const x=ox+lx,y=oy+ly,px=x*TILE,py=y*TILE,cx=px+TILE/2,cy=py+TILE/2;
+    if(ch==='#'){
+      ctx.fillStyle='rgba(0,0,0,.55)'; rRect(ctx,px+7,py+9,TILE-14,TILE-14,9); ctx.fill();
+      const g=ctx.createLinearGradient(px+7,py+7,px+TILE-7,py+TILE-7); g.addColorStop(0,'#4d3528'); g.addColorStop(1,'#261811');
+      ctx.fillStyle=g; rRect(ctx,px+7,py+6,TILE-14,TILE-14,9); ctx.fill(); ctx.strokeStyle='#a37b5a'; ctx.lineWidth=1.8; ctx.stroke();
+      ctx.strokeStyle='#d4a373'; ctx.lineWidth=2;
+      for(let a=0;a<3;a++){const ang=(a*Math.PI)/3;ctx.beginPath();ctx.moveTo(cx+Math.cos(ang)*8,cy+Math.sin(ang)*8);ctx.lineTo(cx-Math.cos(ang)*8,cy-Math.sin(ang)*8);ctx.stroke();}
+    }else if(ch==='B'){
+      const st=state.thread&&state.thread.path[0].x===x&&state.thread.path[0].y===y, isReach=reachableSet.has(`${Math.round(x)},${Math.round(y)}`), np=currentLevelIdx===0&&!state.thread&&state.patches[0].x===7;
+      ctx.fillStyle='rgba(0,0,0,.55)'; ctx.beginPath(); ctx.arc(cx+2,cy+3.5,13.5,0,Math.PI*2); ctx.fill();
+      const bg=ctx.createRadialGradient(cx-4,cy-5,2,cx,cy,13.5);
+      if(st){bg.addColorStop(0,'#fff4b8');bg.addColorStop(.7,'#f0be52');bg.addColorStop(1,'#b87c24');}
+      else if(isReach){bg.addColorStop(0,'#e8fff0');bg.addColorStop(.7,'#9beeb8');bg.addColorStop(1,'#3a9960');}
+      else{bg.addColorStop(0,'#fffaf0');bg.addColorStop(.7,'#e2ceb2');bg.addColorStop(1,'#9e8468');}
+      ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(cx,cy,13.5,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=st||isReach?'#fff':'rgba(90,68,48,.7)'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.arc(cx,cy,9.5,0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle='#3b2b20'; for(const [dx,dy] of [[-3.2,-3.2],[3.2,-3.2],[-3.2,3.2],[3.2,3.2]]){ctx.beginPath();ctx.arc(cx+dx,cy+dy,1.5,0,Math.PI*2);ctx.fill();}
+      if(st||isReach||np){
+        const th = themeMap && themeMap.get(`${Math.round(x)},${Math.round(y)}`);
+        ctx.strokeStyle = st ? `rgba(255,215,110,${.55+.3*Math.sin(t*5)})` : (th ? th.halo : `rgba(126,242,157,${.5+.4*Math.sin(t*6)})`);
+        ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(cx,cy,17.5+Math.sin(t*6)*2,0,Math.PI*2); ctx.stroke();
+      }
+    }else if(ch==='*'){
+      const bob=Math.sin(t*4+x)*2, hb=specCol==='red'?Math.pow(Math.max(0,Math.sin(t*3.8)),8)*2.5:0;
+      let halo='rgba(130,235,255,.35)', c1='#fff', c2='#b8f2ff', c3='#58a6c4';
+      if(specCol==='red'){ halo='rgba(255,65,95,.65)'; c1='#fff0f3'; c2='#ff4769'; c3='#9e0022'; }
+      else if(specCol==='yellow'){ halo='rgba(255,225,80,.55)'; c1='#fffde0'; c2='#ffe55c'; c3='#d98a00'; }
+      else if(specCol==='orange'){ halo='rgba(255,140,45,.55)'; c1='#fff0d4'; c2='#ff9a3c'; c3='#c94200'; }
+      else if(specCol==='green'){ halo='rgba(75,245,155,.52)'; c1='#e8fff2'; c2='#5ef5a8'; c3='#0f9c58'; }
+      ctx.fillStyle=halo; ctx.beginPath(); ctx.arc(cx,cy+bob,(specCol?15:13)+hb,0,Math.PI*2); ctx.fill();
+      const rB=(specCol?9.5:8.5)+hb*.6, pg=ctx.createRadialGradient(cx-3,cy+bob-3,1.5,cx,cy+bob,rB); pg.addColorStop(0,c1); pg.addColorStop(.5,c2); pg.addColorStop(1,c3);
+      ctx.fillStyle=pg; ctx.beginPath(); ctx.arc(cx,cy+bob,rB,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.4; ctx.stroke();
+      if(bf){ ctx.strokeStyle=`rgba(130,245,255,${.55+.45*Math.sin(t*14)})`; ctx.lineWidth=2.8; ctx.beginPath(); ctx.arc(cx,cy+bob,17+Math.sin(t*10)*2,0,Math.PI*2); ctx.stroke(); }
+    }else if((ch==='L'||ch==='R')&&!emblemOk){
+      const p=uf?(.65+.35*Math.sin(t*14)):(.55+.35*Math.sin(t*4)),ex=ch==='L'?px+TILE-2:px+2;
+      ctx.fillStyle='rgba(15,10,5,.55)'; ctx.beginPath(); ctx.arc(ex,cy,19,ch==='L'?Math.PI*.5:Math.PI*1.5,ch==='L'?Math.PI*1.5:Math.PI*.5); ctx.fill();
+      ctx.strokeStyle=uf?`rgba(255,120,90,${p})`:`rgba(255,215,95,${p})`; ctx.lineWidth=3.2; ctx.beginPath();
+      if(ch==='L')ctx.arc(ex,cy,18,Math.PI*.6,Math.PI*1.4); else ctx.arc(ex,cy,18,-Math.PI*.4,Math.PI*.4);
+      ctx.stroke(); ctx.fillStyle=uf?'#ff8b73':'#ffd970'; ctx.beginPath();
+      if(ch==='L'){ctx.moveTo(ex+2,cy);ctx.lineTo(ex-7,cy-6);ctx.lineTo(ex-7,cy+6);} else{ctx.moveTo(ex-2,cy);ctx.lineTo(ex+7,cy-6);ctx.lineTo(ex+7,cy+6);}
+      ctx.closePath(); ctx.fill();
+    }else if(ch==='E'){
+      if(!exitOk){
+        const nb=emblemOk;
+        ctx.fillStyle=nb?'#334852':'#4f4339'; rRect(ctx,px+7,py+7,TILE-14,TILE-14,7); ctx.fill();
+        ctx.strokeStyle=nb?'#7be6ff':'#ffd166'; ctx.lineWidth=1.8; ctx.setLineDash([4,3]); rRect(ctx,px+9,py+9,TILE-18,TILE-18,5); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle=nb?'#b8f3ff':'#ffe5a3'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(cx,cy-3,4.5,Math.PI,0); ctx.stroke();
+        ctx.fillStyle=nb?'#b8f3ff':'#ffe5a3'; rRect(ctx,cx-6.5,cy-2,13,9,2); ctx.fill();
+      }else{
+        const p=.8+.2*Math.sin(t*3.5); ctx.fillStyle=`rgba(240,192,90,${.28*p})`; rRect(ctx,px+3,py+3,TILE-6,TILE-6,9); ctx.fill();
+        const eg=ctx.createLinearGradient(px+7,py+7,px+TILE-7,py+TILE-7); eg.addColorStop(0,'#f5ce6e'); eg.addColorStop(1,'#c48629');
+        ctx.fillStyle=eg; rRect(ctx,px+7,py+7,TILE-14,TILE-14,7); ctx.fill();
+        ctx.strokeStyle='#fff5cf'; ctx.lineWidth=1.6; ctx.setLineDash([4,3]); rRect(ctx,px+10,py+10,TILE-20,TILE-20,5); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle='#4f2c06'; ctx.beginPath();
+        for(let i=0;i<10;i++){const r=i%2===0?9.5:4.1,a=(i*Math.PI)/5-Math.PI/2; if(i===0)ctx.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r); else ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
+        ctx.closePath(); ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+function drawSewnSeams(a=1){
+  if(a<=.02)return; ctx.save(); ctx.globalAlpha=a;
+  for(const p of state.patches) for(let ly=0;ly<p.cells.length;ly++) for(let lx=0;lx<p.cells[ly].length;lx++){
+    if(p.cells[ly][lx]===' ')continue; const wx=p.x+lx,wy=p.y+ly,px=(p.visX+lx)*TILE,py=(p.visY+ly)*TILE;
+    if(state.fixed[wy]?.[wx+1]&&state.fixed[wy][wx+1]!==' ')drawCrossStitchesAlongLine(ctx,px+TILE,py+4,px+TILE,py+TILE-4,15,'#ffe08a',3.5);
+    if(state.fixed[wy]?.[wx-1]&&state.fixed[wy][wx-1]!==' ')drawCrossStitchesAlongLine(ctx,px,py+4,px,py+TILE-4,15,'#ffe08a',3.5);
+    if(state.fixed[wy+1]?.[wx]&&state.fixed[wy+1][wx]!==' ')drawCrossStitchesAlongLine(ctx,px+4,py+TILE,px+TILE-4,py+TILE,15,'#ffe08a',3.5);
+    if(state.fixed[wy-1]?.[wx]&&state.fixed[wy-1][wx]!==' ')drawCrossStitchesAlongLine(ctx,px+4,py,px+TILE-4,py,15,'#ffe08a',3.5);
+  }
+  ctx.restore();
+}
+function drawNeedle(px,py,ang,t,a=1){
+  if(a<=.02)return; const bob=Math.sin(t*3.2)*1.4,w=Math.sin(t*6)*3.5;
+  ctx.save(); ctx.globalAlpha=a; ctx.translate(px,py+bob); ctx.rotate(ang);
+  ctx.fillStyle='rgba(0,0,0,.55)'; ctx.beginPath(); ctx.ellipse(0,5.5-bob*.5,17,4.5,0,0,Math.PI*2); ctx.fill();
+  drawRealThreadPath(ctx,[{x:-11,y:0},{x:-18,y:-3+w},{x:-25,y:4-w},{x:-32,y:w*.7}],'#e6ad38','#fff0b3',3);
+  const ng=ctx.createLinearGradient(-15,-5,19,5); ng.addColorStop(0,'#cfd9e0'); ng.addColorStop(.45,'#fff'); ng.addColorStop(.8,'#95a5b3'); ng.addColorStop(1,'#eef5f9');
+  ctx.fillStyle=ng; ctx.strokeStyle='#3d4a54'; ctx.lineWidth=1.3;
+  ctx.beginPath(); ctx.moveTo(20,0); ctx.quadraticCurveTo(5,-5,-12,-4); ctx.quadraticCurveTo(-16,0,-12,4); ctx.quadraticCurveTo(5,5,20,0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=1.1; ctx.beginPath(); ctx.moveTo(14,-.5); ctx.lineTo(-6,-1.6); ctx.stroke();
+  ctx.fillStyle='#3a2b1f'; ctx.strokeStyle='#ffd166'; ctx.lineWidth=1.1; ctx.beginPath(); ctx.ellipse(-10.5,0,3.4,1.5,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+const PULL_THEMES = [
+  { main: '#7ef29d', stroke: 'rgba(126,242,157,0.95)', fill: 'rgba(126,242,157,0.16)', halo: 'rgba(126,242,157,0.85)' },
+  { main: '#d68cff', stroke: 'rgba(214,140,255,0.95)', fill: 'rgba(214,140,255,0.18)', halo: 'rgba(214,140,255,0.85)' },
+  { main: '#7ee7f2', stroke: 'rgba(126,231,242,0.95)', fill: 'rgba(126,231,242,0.18)', halo: 'rgba(126,231,242,0.85)' },
+  { main: '#f2cf7e', stroke: 'rgba(242,207,126,0.95)', fill: 'rgba(242,207,126,0.18)', halo: 'rgba(242,207,126,0.85)' }
+];
+
+function drawPreviewArrow(c, fromCx, fromCy, destCx, destCy, theme, t) {
+  const dx = destCx - fromCx, dy = destCy - fromCy, len = Math.hypot(dx, dy);
+  if (len < 4) return;
+  const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+  const span = Math.min(TILE * 0.9, len * 0.7);
+  const ax1 = destCx - ux * (span * 0.6), ay1 = destCy - uy * (span * 0.6);
+  const ax2 = destCx + ux * (span * 0.45), ay2 = destCy + uy * (span * 0.45);
+  c.save();
+  c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 5; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(ax1, ay1 + 1.5); c.lineTo(ax2, ay2 + 1.5); c.stroke();
+  c.strokeStyle = theme.stroke; c.lineWidth = 3.2;
+  c.beginPath(); c.moveTo(ax1, ay1); c.lineTo(ax2, ay2); c.stroke();
+  const pulse = (t * 2.8) % 1, px = ax1 + (ax2 - ax1) * pulse, py = ay1 + (ay2 - ay1) * pulse;
+  c.strokeStyle = '#ffffff'; c.lineWidth = 2.4;
+  c.beginPath(); c.moveTo(px - ux * 5 - nx * 4.5, py - uy * 5 - ny * 4.5); c.lineTo(px, py); c.lineTo(px - ux * 5 + nx * 4.5, py - uy * 5 + ny * 4.5); c.stroke();
+  const hs = 8.5; c.fillStyle = theme.main;
+  c.beginPath();
+  c.moveTo(ax2 + ux * 2, ay2 + uy * 2);
+  c.lineTo(ax2 - ux * hs - nx * hs, ay2 - uy * hs - ny * hs);
+  c.lineTo(ax2 - ux * (hs * 0.4), ay2 - uy * (hs * 0.4));
+  c.lineTo(ax2 - ux * hs + nx * hs, ay2 - uy * hs + ny * hs);
+  c.closePath(); c.fill();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 1.2; c.stroke();
+  c.restore();
+}
+
+function renderFrame(now){
+  const t=now*.001,W=canvas.width,H=canvas.height,emblemOk=isEmblemSolved(),exitOk=isExitUnlocked();
+  let ua=1;
+  if(state.mending){ const elapsed=(now-state.mendStart)/1000; ua=Math.max(0,1-elapsed*2.6); }
+  state.patches.forEach(p=>{p.visX+=(p.x-p.visX)*.28;p.visY+=(p.y-p.visY)*.28;});
+  visPlayer.x+=(state.player.x-visPlayer.x)*.35; visPlayer.y+=(state.player.y-visPlayer.y)*.35;
+  const ta=Math.atan2(state.player.dy,state.player.dx); let d=ta-visPlayer.angle;
+  while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2; visPlayer.angle+=d*.38;
+  ctx.fillStyle=CHAPTERS[state.chapter].secret?'#0f0b12':'#14100d'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,215,175,.03)'; ctx.lineWidth=1;
+  for(let y=0;y<H;y+=14){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  if(state.mending) drawMendingUnderlay(now);
+  drawTornClothBlock(state.fixed,0,0,'rgba(180,155,125,.2)',0,0,ua,11,false);
+  state.patches.forEach((p,i)=>{
+    const inPlace=(p.x===p.solvedX&&p.y===p.solvedY);
+    if(state.mending && !inPlace){
+      if(ua<=0.02)return;
+      ctx.save(); ctx.globalAlpha=ua; drawTornClothBlock(p.cells,p.visX,p.visY,p.stroke,p.solvedX,p.solvedY,ua,31+i*17,true); ctx.restore();
+    }else{
+      drawTornClothBlock(p.cells,p.visX,p.visY,p.stroke,p.solvedX,p.solvedY,ua,31+i*17,true);
+    }
+  });  
+  drawSewnSeams(ua);
+  if(state.mending) drawCleanMending(now);
+
+  const reachable = getReachableButtons();
+  const pvs = getAllPreviewPulls();
+  const themeMap = new Map();
+  pvs.forEach((pv, idx) => {
+    const theme = PULL_THEMES[idx % PULL_THEMES.length];
+    pv._theme = theme;
+    if (pv.target) themeMap.set(`${pv.target.x},${pv.target.y}`, theme);
+  });
+
+  drawTileObjects(state.fixed,0,0,t,emblemOk,exitOk,ua,now,reachable,themeMap);
+  for(const p of state.patches) drawTileObjects(p.cells,p.visX,p.visY,t,emblemOk,exitOk,ua,now,reachable,themeMap);
+
+  if(ua>.02){ctx.save();ctx.globalAlpha=ua;for(const br of state.bridges)drawBraidedBridge(ctx,br.from.x*TILE+TILE/2,br.from.y*TILE+TILE/2,br.to.x*TILE+TILE/2,br.to.y*TILE+TILE/2);ctx.restore();}
+
+  const drawnMoves = new Set();
+  pvs.forEach(pv => {
+    const theme = pv._theme;
+    if (pv.isBridge) {
+      const bKey = `${pv.from.x},${pv.from.y}->${pv.to.x},${pv.to.y}`;
+      if (drawnMoves.has(bKey)) return;
+      drawnMoves.add(bKey);
+      ctx.strokeStyle = theme.stroke; ctx.lineWidth = 4.5; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(pv.from.x * TILE + TILE / 2, pv.from.y * TILE + TILE / 2); ctx.lineTo(pv.to.x * TILE + TILE / 2, pv.to.y * TILE + TILE / 2); ctx.stroke(); ctx.setLineDash([]);
+    } else {
+      const pKey = `${pv.patchId}:${pv.toX},${pv.toY}`;
+      if (drawnMoves.has(pKey)) return;
+      drawnMoves.add(pKey);
+      const p = state.patches.find(q => q.id === pv.patchId);
+      if (p) {
+        ctx.save(); ctx.strokeStyle = theme.stroke; ctx.fillStyle = theme.fill; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]);
+        let minLx = 1e9, minLy = 1e9, maxLx = -1e9, maxLy = -1e9;
+        for (let ly = 0; ly < p.cells.length; ly++) for (let lx = 0; lx < p.cells[ly].length; lx++) if (p.cells[ly][lx] !== ' ') {
+          minLx = Math.min(minLx, lx); minLy = Math.min(minLy, ly); maxLx = Math.max(maxLx, lx); maxLy = Math.max(maxLy, ly);
+          ctx.fillRect((pv.toX + lx) * TILE + 2, (pv.toY + ly) * TILE + 2, TILE - 4, TILE - 4);
+          ctx.strokeRect((pv.toX + lx) * TILE + 2, (pv.toY + ly) * TILE + 2, TILE - 4, TILE - 4);
+        }
+        ctx.setLineDash([]); ctx.restore();
+        const curMidX = (p.visX + (minLx + maxLx + 1) / 2) * TILE, curMidY = (p.visY + (minLy + maxLy + 1) / 2) * TILE;
+        const destMidX = (pv.toX + (minLx + maxLx + 1) / 2) * TILE, destMidY = (pv.toY + (minLy + maxLy + 1) / 2) * TILE;
+        drawPreviewArrow(ctx, curMidX, curMidY, destMidX, destMidY, theme, t);
+      }
+    }
+  });
+
+  if(state.thread&&state.thread.path.length>0&&ua>.02){
+    ctx.save(); ctx.globalAlpha=ua;
+    drawRealThreadPath(ctx,state.thread.path.map(p=>({x:p.x*TILE+TILE/2,y:p.y*TILE+TILE/2})),'#e6ad38','#fff0b3',4.5);
+    const tgt=findCastTarget();
+    if(tgt){
+      const th = themeMap.get(`${tgt.x},${tgt.y}`);
+      const px=visPlayer.x*TILE+TILE/2,py=visPlayer.y*TILE+TILE/2,tx=tgt.x*TILE+TILE/2,ty=tgt.y*TILE+TILE/2;
+      ctx.strokeStyle=tgt.tooFar?'#ff6b6b':(th?th.main:'#7ef29d');
+      ctx.lineWidth=2.6;ctx.setLineDash([7,5]);ctx.lineDashOffset=-t*24;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(tx,ty);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(tx,ty,18+Math.sin(t*6)*2,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  drawNeedle(visPlayer.x*TILE+TILE/2,visPlayer.y*TILE+TILE/2,visPlayer.angle,t,ua);
+  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];ctx.fillStyle=`rgba(255,220,120,${Math.min(1,s.life)})`;ctx.beginPath();ctx.arc(s.x,s.y,3*Math.min(1,s.life),0,Math.PI*2);ctx.fill();s.x+=s.vx;s.y+=s.vy;s.life-=.035;if(s.life<=0)sparks.splice(i,1);}
+  requestAnimationFrame(renderFrame);
+}
+
+// === СТАРТОВЫЙ ЭКРАН PLAY.JPG (БЕЗ МЕЛЬКАНИЯ ТЕКСТА ПРИ ЗАГРУЗКЕ) ===
+const PLAY_BTN_RECT = { x: 588, y: 782, w: 360, h: 110, r: 34 };
+let playHover = false, playTransitioning = false, playRaf = null;
+
+function drawPlayScreen(now = 0) {
+  const ps = document.getElementById('play-screen');
+  if (!ps.classList.contains('show')) { playRaf = null; return; }
+  const pc = document.getElementById('play-canvas'), pctx = pc.getContext('2d');
+  const t = now * 0.001;
+
+  pctx.fillStyle = '#070504';
+  pctx.fillRect(0, 0, 1536, 1024);
+
+  if (PLAY_IMG.complete && PLAY_IMG.naturalWidth > 0) {
+    pctx.drawImage(PLAY_IMG, 0, 0, 1536, 1024);
+  } else if (playImgFailed) {
+    pctx.fillStyle = '#241c17'; pctx.fillRect(0, 0, 1536, 1024);
+    pctx.fillStyle = '#f0c05a'; pctx.font = 'bold 54px Georgia, serif'; pctx.textAlign = 'center';
+    pctx.fillText('ИСТОРИЯ СМОТРИТЕЛЯ МАЯКА', 768, 430);
+    pctx.fillStyle = '#c9623f'; pctx.beginPath(); pctx.roundRect(PLAY_BTN_RECT.x, PLAY_BTN_RECT.y, PLAY_BTN_RECT.w, PLAY_BTN_RECT.h, PLAY_BTN_RECT.r); pctx.fill();
+    pctx.fillStyle = '#fff5d6'; pctx.font = 'bold 42px Georgia, serif'; pctx.fillText('ИГРАТЬ', 768, 852);
+  } else {
+    // Картинка ещё декодируется — держим чистый тёмный фон без мелькания заглушек!
+    playRaf = requestAnimationFrame(drawPlayScreen);
+    return;
+  }
+
+  const { x, y, w, h, r } = PLAY_BTN_RECT;
+  const pulse = 0.45 + 0.55 * Math.sin(t * 3.8);
+  pctx.save();
+  pctx.beginPath();
+  if (pctx.roundRect) pctx.roundRect(x, y, w, h, r); else pctx.rect(x, y, w, h);
+  pctx.strokeStyle = `rgba(255, 224, 128, ${playHover ? 0.85 : 0.28 + 0.35 * pulse})`;
+  pctx.lineWidth = playHover ? 6 : 4;
+  pctx.shadowColor = 'rgba(255, 210, 95, 0.8)';
+  pctx.shadowBlur = playHover ? 26 : 14;
+  pctx.stroke();
+  pctx.clip();
+
+  const cycle = (t * 0.48) % 1;
+  if (cycle < 0.52) {
+    const k = cycle / 0.52;
+    const gx = x - 140 + k * (w + 280);
+    const grad = pctx.createLinearGradient(gx - 70, y, gx + 70, y + h);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.5, playHover ? 'rgba(255,250,210,0.62)' : 'rgba(255,244,195,0.48)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    pctx.fillStyle = grad;
+    pctx.fillRect(x, y, w, h);
+  }
+  pctx.restore();
+
+  playRaf = requestAnimationFrame(drawPlayScreen);
+}
+
+function getPlayPos(e) {
+  const pc = document.getElementById('play-canvas'), r = pc.getBoundingClientRect();
+  return [(e.clientX - r.left) * (1536 / r.width), (e.clientY - r.top) * (1024 / r.height)];
+}
+function isOnPlayBtn(x, y) {
+  return x >= PLAY_BTN_RECT.x - 24 && x <= PLAY_BTN_RECT.x + PLAY_BTN_RECT.w + 24 &&
+         y >= PLAY_BTN_RECT.y - 20 && y <= PLAY_BTN_RECT.y + PLAY_BTN_RECT.h + 20;
+}
+
+document.getElementById('play-canvas').addEventListener('pointermove', e => {
+  const [x, y] = getPlayPos(e);
+  playHover = isOnPlayBtn(x, y);
+  e.target.style.cursor = playHover ? 'pointer' : 'default';
+});
+document.getElementById('play-canvas').addEventListener('click', e => {
+  const [x, y] = getPlayPos(e);
+  if (isOnPlayBtn(x, y) || !(PLAY_IMG.complete && PLAY_IMG.naturalWidth > 0)) startFromPlayScreen();
+});
+
+function startFromPlayScreen() {
+  if (playTransitioning) return;
+  playTransitioning = true;
+  storyMusicActive = true;
+  updateStoryMusic(!muted, true);
+  playCreakSound();
+  const curtain = document.getElementById('fade-curtain');
+  curtain.classList.add('dark');
+  setTimeout(() => {
+    document.getElementById('play-screen').classList.remove('show');
+    updateAudioPill();
+    openIntro(true, false);
+    requestAnimationFrame(() => {
+      curtain.classList.remove('dark');
+      setTimeout(() => { playTransitioning = false; }, 500);
+    });
+  }, 460);
+}
+
+// === ЕДИНАЯ КНИГА ИСТОРИИ В БУМАЖКЕ ===
+let readerPages = [], readerPageIdx = 0, readerContext = 'chest', readerPendingNextChapter = null;
+
+function buildAllStoryPages() {
+  const pages = [];
+  pages.push({
+    key: 'attic_intro',
+    title: '📜 Чердак маяка — Найденная записка',
+    html: `<p class="paper-line">«На чердаке дедушкиного маяка ты обнаружила старый сундук, а внутри — отдельные части гобеленов...»</p><p class="paper-line">«Но почему они разорваны? Может, сложив и сшив их, я смогу узнать их историю?»</p>`
+  });
+
+  CHAPTERS.forEach((chap, ci) => {
+    const cl = getChapterLevels(ci), anySolved = cl.some(o => solvedLevels.has(o.i)), placed = getChapterBeadsPlaced(ci);
+    if (!isChapterUnlocked(ci) || (!anySolved && placed === 0 && !isEndingChapter(ci))) return;
+    let html = '';
+    if (chap.introQuote) html += `<p class="paper-line quote">${chap.introQuote}</p>`;
+    cl.forEach(({ l, i }) => { if (solvedLevels.has(i) && l.albumLine) html += `<p class="paper-line">✦ ${l.albumLine}</p>`; });
+    if (isChapterSolved(ci) && chap.epilogue) html += `<p class="paper-line epi">${chap.epilogue}</p>`;
+    if (placed >= chap.beadsTotal && chap.secretText) html += `<p class="paper-line secret-line">${chap.secretText}</p>`;
+    pages.push({ key: `chap_${ci}`, title: `📜 ${chap.albumTitle}`, html });
+  });
+
+  if (endingReached) {
+    pages.push({
+      key: 'attic_ending',
+      title: '📜 Чердак маяка — После гобеленов',
+      html: `<p class="paper-line">«Жаль, но история на гобеленах не дала нам ответов на всё, что произошло здесь...»</p><p class="paper-line">«Надо посмотреть — может, что-то найдётся на чердаке ещё?»</p>`
+    });
+  }
+
+  try {
+    const rawW = endingReached ? localStorage.getItem(DRESS_SAVE_KEY) : null;
+    if (rawW) {
+      const wd = JSON.parse(rawW);
+      const t1 = Object.assign({
+        noteTitle: '📜 Мастерская — Старая записка в выкройке...',
+        noteShelf: '«Холодными зимними вечерами мне нравилось шить что-то необычное. Когда за окном гуляла метель, я достала из старого шкафа заветные лекала и начала кроить новое платье...»',
+        noteCut: '«Шесть выкроек легли на льняную ткань. Её грубое плетение пахло травами и солнцем — будто лето само попросилось в этот зимний вечер...»',
+        noteSew: '«Стежок за стежком рукава, манжеты и широкая юбка соединились воедино. Но наряду ещё не хватало яркой души — красных нитей и узоров...»',
+        noteEmb: '«Воротник, алые цветы на рукавах и плетёный пояс завершили работу. Это платье я сошью к самой важной встрече — чтобы даже в лютую стужу оно согревало сердце.»',
+        decorNoteTitle: '🌹 Мастерская — Записка в шкатулке...',
+        decorNote1: '«Среди прочих тканей нашлась красивая роза ручной работы и старинная брошь — их я тоже пришью. Куда же их лучше пришить?»',
+        decorNote2: '«А если добавить россыпь разноцветного блестящего бисера — каждый стежок заиграет на свету, как утренний иней...»'
+      }, window.DRESS_DATA?.texts?.dress1 || {});
+      const t2 = Object.assign({
+        noteTitle: '📜 Мастерская — Записка в соседнем лекале...',
+        noteIntro: '«За выкройкой платья пряталось ещё одно старинное лекало — соседнее. Его мягкие линии обещали совершенно новый наряд...»'
+      }, window.DRESS_DATA?.texts?.dress2 || {});
+
+      const cutDoneCount = wd.cutDone ? Object.values(wd.cutDone).filter(Boolean).length : 0;
+      const sewDoneCount = Array.isArray(wd.seams) ? wd.seams.filter(Boolean).length : 0;
+      const embDoneCount = Array.isArray(wd.emb) ? wd.emb.filter(Boolean).length : 0;
+
+      let wHtml = `<p class="paper-line">${t1.noteShelf}</p>`;
+      if (cutDoneCount >= 6) wHtml += `<p class="paper-line">${t1.noteCut}</p>`;
+      if (sewDoneCount >= 5) wHtml += `<p class="paper-line">${t1.noteSew}</p>`;
+      if (embDoneCount >= 8) wHtml += `<p class="paper-line epi">${t1.noteEmb}</p>`;
+      pages.push({ key: 'workshop_dress1', title: t1.noteTitle, html: wHtml });
+
+      if (embDoneCount >= 8 || wd.screen === 'decor' || wd.screen === 'blueprint2') {
+        pages.push({ key: 'workshop_decor', title: t1.decorNoteTitle, html: `<p class="paper-line">${t1.decorNote1}</p><p class="paper-line">${t1.decorNote2}</p>` });
+      }
+      if ((wd.shelfOutfitIdx && wd.shelfOutfitIdx >= 1) || wd.screen === 'blueprint2') {
+        pages.push({ key: 'workshop_dress2', title: t2.noteTitle, html: `<p class="paper-line">${t2.noteIntro}</p>` });
+      }
+    }
+  } catch {}
+  return pages;
+}
+
+function isPaperReaderOpen() { return !!(window.PaperNote && PaperNote.isOpen()); }
+function scrollNoteBy(dy) { if (window.PaperNote) { PaperNote.scrollBy(dy); playTone(360, .03, 'triangle', .03); } }
+function stepNotePage(delta) { if (window.PaperNote) PaperNote.stepPage(delta); }
+
+function getPaperReaderActionHtml() {
+  if (readerContext === 'chest_ending') return `<button class="gold-btn" onclick="closePaperReader()">✦ Осмотреть чердак →</button>`;
+  if (readerContext === 'chest') return `<button class="primary" onclick="closePaperReader()">✦ Осмотреть сундук →</button>`;
+  if (readerContext === 'chapter') {
+    const lbl = readerPendingNextChapter !== null
+      ? `✦ Перейти к «${CHAPTERS[readerPendingNextChapter].title}» →`
+      : (isEndingReady(albumChapterIdx) ? '⚓ К маяку и якорю →' : '✦ Продолжить →');
+    return `<button class="primary" onclick="closePaperReader()">${lbl}</button>`;
+  }
+  return `<button class="primary" onclick="closePaperReader()">✦ Закрыть →</button>`;
+}
+
+function openPaperNoteByKey(key, context = 'chest', nextCh = null) {
+  readerContext = (key === 'attic_ending' && context === 'chest') ? 'chest_ending' : context;
+  readerPendingNextChapter = (nextCh !== null && nextCh < CHAPTERS.length && isChapterUnlocked(nextCh)) ? nextCh : null;
+  readerPages = buildAllStoryPages();
+  const foundIdx = readerPages.findIndex(p => p.key === key);
+  readerPageIdx = foundIdx >= 0 ? foundIdx : Math.max(0, readerPages.length - 1);
+
+  PaperNote.open({
+    pages: readerPages,
+    pageIdx: readerPageIdx,
+    isMuted: () => muted,
+    onPageChange: (idx, d) => { readerPageIdx = idx; playTone(d < 0 ? 340 : 420, .06, 'triangle', .04); },
+    onBackdropClick: () => closePaperReader(),
+    renderActions: () => getPaperReaderActionHtml()
+  });
+  updateChestButtonsUI();
+  playTone(420, .14, 'triangle', .04, 280);
+}
+function openChapterStoryNote(ci, nextCh = null) { storyNotePending = false; openPaperNoteByKey(`chap_${ci}`, 'chapter', nextCh); }
+
+function closePaperReader() {
+  if (!isPaperReaderOpen()) return;
+  playTone(340, .06, 'triangle', .04, 240);
+  PaperNote.close(() => {
+    if (waitingForFirstNote) { waitingForFirstNote = false; introSeen = true; saveProgress(); }
+    if (readerContext === 'chest_ending' && endingReached) blinkNextBtn = true;
+    updateChestButtonsUI();
+    if (readerContext === 'chapter') {
+      const nextCh = readerPendingNextChapter; readerPendingNextChapter = null;
+      if (nextCh !== null && isChapterUnlocked(nextCh) && document.getElementById('album-modal').classList.contains('show')) {
+        playTone(1046, .2, 'sine', .09); showToast(`✦ Открыта глава «${CHAPTERS[nextCh].title}»!`); switchAlbumChapter(nextCh); return;
+      }
+      if (isEndingReady(albumChapterIdx) && !endingAutoDone && document.getElementById('album-modal').classList.contains('show')) {
+        showToast('⚓ Нажми на мигающий якорь! (автопереход через 5 сек)');
+        clearEndingTimer();
+        endingTimer = setTimeout(() => { if (document.getElementById('album-modal').classList.contains('show') && isEndingReady(albumChapterIdx)) triggerReturnToAttic(); }, 5000);
+      }
+    }
+    readerPendingNextChapter = null;
+  });
+}
+
+
+// === СУНДУК ===
+let chestRaf = null, chestOpenTime = 0, chestDust = [], chestMotes = [], inspectAnim = null, chestNoteTimer = null;
+function spawnChestDust() {
+  chestDust = []; chestMotes = [];
+  for (let i = 0; i < 36; i++) {
+    const side = i % 2 === 0 ? -1 : 1, cx = 768 + (Math.random() - 0.5) * 660, cy = 500 + (Math.random() - 0.5) * 300;
+    chestDust.push({ x: cx, y: cy, vx: side * (0.65 + Math.random() * 1.45) + (cx - 768) * 0.002, vy: -0.32 - Math.random() * 0.85, r: 85 + Math.random() * 115, alpha: 0.36 + Math.random() * 0.22, grow: 0.32 + Math.random() * 0.45 });
+  }
+  for (let i = 0; i < 75; i++) chestMotes.push({ x: 220 + Math.random() * 1096, y: 200 + Math.random() * 580, vx: (Math.random() - 0.5) * 0.85, vy: -0.25 - Math.random() * 0.75, r: 2 + Math.random() * 4.5, life: 0.9 + Math.random() * 0.4 });
+}
+function drawChestFrame(now = 0) {
+  if (!document.getElementById('intro-modal').classList.contains('show')) { chestRaf = null; return; }
+  const cc = document.getElementById('chest-canvas'), cctx = cc.getContext('2d'), t = now * 0.001, elapsed = chestOpenTime ? (now - chestOpenTime) * 0.001 : 99;
+  cctx.fillStyle = '#070504'; cctx.fillRect(0, 0, 1536, 1024);
+  if (CHEST_BG_IMG.complete && CHEST_BG_IMG.naturalWidth > 0) cctx.drawImage(CHEST_BG_IMG, 0, 0, 1536, 1024);
+
+  const settleDur = 2.9;
+  const drawLayer = (L, idx, overrideTransform = null) => {
+    if (!L.img.complete || L.img.naturalWidth <= 0) return;
+    let dx = 0, dy = 0, rot = 0, sc = 1, alpha = 1;
+    if (overrideTransform) { dx = overrideTransform.dx; dy = overrideTransform.dy; rot = overrideTransform.rot; sc = overrideTransform.sc; }
+    else if (elapsed < settleDur) {
+      const delay = idx * 0.14, span = settleDur - 0.75, u = Math.max(0, Math.min(1, (elapsed - delay) / span)), inv = 1 - u, dir = (idx % 2 === 0) ? 1 : -1;
+      alpha = Math.min(1, u * 3.2); dy = -115 * Math.pow(inv, 2.3) + Math.sin(u * Math.PI * 2.2) * inv * 8;
+      dx = dir * Math.sin(u * Math.PI * 2.5 + idx) * inv * 24; rot = dir * inv * Math.cos(u * Math.PI * 2.1) * 0.14; sc = 1 + 0.08 * inv;
+    }
+    cctx.save(); cctx.globalAlpha = alpha; cctx.translate(L.centerX + dx, L.centerY + dy); cctx.rotate(rot); cctx.scale(sc, sc);
+    if (overrideTransform) { cctx.shadowColor = 'rgba(0, 0, 0, 0.85)'; cctx.shadowBlur = 45; cctx.shadowOffsetY = 18; }
+    cctx.drawImage(L.img, -L.width / 2, -L.height / 2, L.width, L.height); cctx.restore();
+  };
+
+  let activeInspect = null;
+  if (inspectAnim) {
+    const dt = now - inspectAnim.start;
+    if (dt >= inspectAnim.duration) inspectAnim = null;
+    else { const p = dt / inspectAnim.duration; let k = 1; if (p < 0.18) { const u = p / 0.18; k = 1 - Math.pow(1 - u, 3); } else if (p > 0.82) { const u = (1 - p) / 0.18; k = 1 - Math.pow(1 - u, 3); } activeInspect = { layer: inspectAnim.layer, k, floatY: Math.sin(t * 3.5) * 6 * k }; }
+  }
+  CHEST_LAYERS.forEach((L, idx) => { if (activeInspect && activeInspect.layer === L) return; drawLayer(L, idx); });
+  if (activeInspect) {
+    const L = activeInspect.layer, k = activeInspect.k;
+    cctx.save(); cctx.fillStyle = `rgba(6, 4, 3, ${0.55 * k})`; cctx.fillRect(0, 0, 1536, 1024); cctx.restore();
+    const targetScale = Math.min(2.15, 620 / Math.max(L.width, L.height));
+    drawLayer(L, 0, { dx: (768 - L.centerX) * k, dy: (475 - L.centerY) * k + activeInspect.floatY, rot: 0.02 * Math.sin(k * Math.PI), sc: 1 + (targetScale - 1) * k });
+  }
+  for (let i = chestDust.length - 1; i >= 0; i--) {
+    const d = chestDust[i]; d.x += d.vx; d.y += d.vy; d.r += d.grow; d.alpha -= 0.0024;
+    if (d.alpha <= 0) { chestDust.splice(i, 1); continue; }
+    const rg = cctx.createRadialGradient(d.x, d.y, 4, d.x, d.y, d.r); rg.addColorStop(0, `rgba(222, 202, 172, ${d.alpha})`); rg.addColorStop(0.55, `rgba(175, 152, 120, ${d.alpha * 0.45})`); rg.addColorStop(1, 'rgba(120, 100, 75, 0)');
+    cctx.fillStyle = rg; cctx.beginPath(); cctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); cctx.fill();
+  }
+  for (let i = chestMotes.length - 1; i >= 0; i--) {
+    const m = chestMotes[i]; m.x += m.vx; m.y += m.vy; m.life -= 0.0038;
+    if (m.life <= 0) { chestMotes.splice(i, 1); continue; }
+    cctx.fillStyle = `rgba(255, 232, 165, ${Math.min(1, m.life) * 0.7})`; cctx.beginPath(); cctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); cctx.fill();
+  }
+  chestRaf = requestAnimationFrame(drawChestFrame);
+}
+document.getElementById('chest-canvas').addEventListener('click', e => {
+  const cc = e.target, r = cc.getBoundingClientRect(), x = (e.clientX - r.left) * (1536 / r.width), y = (e.clientY - r.top) * (1024 / r.height);
+  if (inspectAnim) { inspectAnim = null; playTone(380, .07, 'sine', .04, 260); return; }
+  for (let i = CHEST_LAYERS.length - 1; i >= 0; i--) {
+    const L = CHEST_LAYERS[i];
+    if (x >= L.x && x <= L.x + L.width && y >= L.y && y <= L.y + L.height) { inspectAnim = { layer: L, start: performance.now(), duration: 2000 }; playTone(540, .1, 'triangle', .05, 760); return; }
+  }
+});
+
+let endingTimer=null;
+function clearEndingTimer(){ if(endingTimer){ clearTimeout(endingTimer); endingTimer=null; } }
+function triggerReturnToAttic(){ clearEndingTimer(); endingReached=true; endingAutoDone=true; blinkNextBtn=false; saveProgress(); closeAlbum(); openIntro(false, true); }
+function openIntro(withOpeningEffect = false, showEndingNote = false){
+  inspectAnim = null; clearTimeout(chestNoteTimer);
+  if (window.PaperNote) PaperNote.hideInstant();
+  document.getElementById('intro-modal').classList.add('show');
+  if (withOpeningEffect) {
+    chestOpenTime = performance.now(); spawnChestDust(); waitingForFirstNote = !introSeen; updateChestButtonsUI();
+    chestNoteTimer = setTimeout(() => { if (document.getElementById('intro-modal').classList.contains('show')) openPaperNoteByKey(endingReached ? 'attic_ending' : 'attic_intro', 'chest'); }, 3000);
+  } else {
+    chestOpenTime = 0; chestDust = []; chestMotes = []; waitingForFirstNote = false; updateChestButtonsUI();
+    if (showEndingNote) setTimeout(() => { if (document.getElementById('intro-modal').classList.contains('show')) openPaperNoteByKey('attic_ending', 'chest'); }, 220);
+  }
+  if (!chestRaf) chestRaf = requestAnimationFrame(drawChestFrame);
+}
+function closeIntro(){
+  if (waitingForFirstNote || isPaperReaderOpen()) { showToast('Сначала прочитай и закрой записку на чердаке!'); return; }
+  introSeen=true; saveProgress(); clearTimeout(chestNoteTimer);
+  if (window.PaperNote) PaperNote.hideInstant();
+  document.getElementById('intro-modal').classList.remove('show');
+  if (chestRaf) { cancelAnimationFrame(chestRaf); chestRaf = null; }
+  playTone(520,.12,'sine',.06,680); storyMusicActive = true; updateStoryMusic(!muted);
+}
+function openContinuation(){
+  if(!endingReached){ showToast('Сначала пройди историю маяка до самого «Конца»!'); return; }
+  blinkNextBtn = false; playTone(620,.14,'sine',.06,880);
+  setTimeout(()=>{ window.location.href = 'masterskaya.html'; }, 180);
+}
+
+// === АЛЬБОМ ГОБЕЛЕНОВ И ВОЛНА БИСЕРА ===
+let albumRaf=null, albumSparks=[], tapestryWave=null, storyNotePopupTimer = null, storyNotePending = false;
+// === ПАЗЛ И СШИВАНИЕ ГОБЕЛЕНА ВНУТРИ ИГРЫ ===
+const DEFAULT_GOBELEN_0 = {
+  imgFolder: 'images/1 gobelen/',
+  pieces: [
+    { id:'mayak', name:'Маяк', file:'маяк_середина.png', isAnchor:true, solved:{x:455,y:230,w:245,h:340}, zone:{x:455,y:230,r:65}, clipPoly:[[.14,.08],[.84,.08],[.88,.48],[.83,.91],[.15,.91],[.11,.50]] },
+    { id:'topL',  name:'Лев.верх', file:'левый_верх_угол.png', isAnchor:false, solved:{x:210,y:135,w:315,h:215}, zone:{x:210,y:135,r:60}, clipPoly:[[.02,.03],[.91,.07],[.90,.88],[.04,.89]] },
+    { id:'topR',  name:'Прав.верх', file:'правый_верх_угол.png', isAnchor:false, solved:{x:700,y:140,w:295,h:235}, zone:{x:700,y:140,r:60}, clipPoly:[[.11,.08],[.97,.03],[.96,.89],[.10,.88]] },
+    { id:'ship',  name:'Кораблик', file:'кораблик_середина.png', isAnchor:false, solved:{x:318,y:328,w:180,h:165}, zone:{x:318,y:328,r:52}, clipPoly:[[.11,.10],[.89,.10],[.89,.89],[.11,.89]] },
+    { id:'midL',  name:'Лев.сер', file:'левый_середина.png', isAnchor:false, solved:{x:155,y:330,w:215,h:205}, zone:{x:155,y:330,r:55}, clipPoly:[[.04,.09],[.88,.10],[.89,.89],[.04,.89]] },
+    { id:'midR',  name:'Домик', file:'правый_середина_домик.png', isAnchor:false, solved:{x:705,y:342,w:285,h:220}, zone:{x:705,y:342,r:58}, clipPoly:[[.12,.09],[.97,.09],[.96,.89],[.11,.89]] },
+    { id:'botL',  name:'Лев.низ', file:'левый_низ_угол.png', isAnchor:false, solved:{x:255,y:495,w:400,h:160}, zone:{x:255,y:495,r:60}, clipPoly:[[.03,.14],[.92,.13],[.92,.95],[.03,.95]] },
+    { id:'botR',  name:'Прав.низ', file:'правый_низ_угол.png', isAnchor:false, solved:{x:660,y:498,w:385,h:158}, zone:{x:660,y:498,r:60}, clipPoly:[[.09,.13],[.97,.14],[.97,.95],[.08,.95]] }
+  ],
+  seams: [
+    { id:'s_topL_mayak', label:'Лев.верх ↔ Маяк', a:'topL', b:'mayak', pts:[[345,65],[352,215]], requires:[] },
+    { id:'s_topR_mayak', label:'Прав.верх ↔ Маяк', a:'topR', b:'mayak', pts:[[562,65],[568,225]], requires:[] },
+    { id:'s_ship_mayak', label:'Кораблик ↔ Маяк', a:'ship', b:'mayak', pts:[[382,250],[385,392]], requires:[] },
+    { id:'s_midR_mayak', label:'Домик ↔ Маяк',    a:'midR', b:'mayak', pts:[[568,245],[558,415]], requires:[] },
+    { id:'s_midL_ship',  label:'Лев.сер ↔ Кораблик', a:'midL', b:'ship', pts:[[242,245],[248,408]], requires:['s_ship_mayak'] },
+    { id:'s_botL_side',  label:'Лев.низ ↔ Бок',   a:'botL', b:'midL',  pts:[[115,422],[385,425]], requires:['s_midL_ship','s_ship_mayak'] },
+    { id:'s_botR_side',  label:'Прав.низ ↔ Маяк/Домик', a:'botR', b:'mayak', pts:[[475,425],[795,425]], requires:['s_midR_mayak'] },
+    { id:'s_botL_botR',  label:'Лев.низ ↔ Прав.низ', a:'botL', b:'botR', pts:[[455,435],[455,570]], requires:['s_botL_side','s_botR_side'] }
+  ]
+};
+
+const GOBELEN_IMGS = {}, GOBELEN_URLS = {};
+let gobelenPuzzle = null, gobelenTransition = null;
+let gpDragGroup = null, gpDragStart = null, gpDragOrig = null, gpLastAlignedCnt = 0;
+let gpDragFromTray = null, gpActiveSeam = null, gpSewA = 0, gpSewB = 0, gpSewCur = 0, gpLastTick = -1;
+function getGobelenConfigForChapter(ci) {
+  const gd = window.GOBELEN_DATA;
+  if (gd) {
+    if (gd.chapters && gd.chapters[ci]) return gd.chapters[ci];
+    if (Array.isArray(gd.pieces) && (gd.chapterId ?? 0) === ci) return gd;
+  }
+  try {
+    const edRaw = localStorage.getItem('gobelen_editor_v1');
+    if (edRaw) {
+      const parsed = JSON.parse(edRaw);
+      if (parsed?.chapters?.[ci]) return parsed.chapters[ci];
+      if (Array.isArray(parsed?.pieces) && (parsed.chapterId ?? 0) === ci) return parsed;
+    }
+  } catch {}
+  if (ci === 0) return DEFAULT_GOBELEN_0;
+  return null;
+}
+
+function getActiveBeadSpots(ci) {
+  const cfg = getGobelenConfigForChapter(ci);
+  if (cfg && Array.isArray(cfg.beadSpots) && cfg.beadSpots.length > 0) return cfg.beadSpots;
+  return CHAPTERS[ci]?.beadSpots || [];
+}
+
+function ensureGobelenImages(cfg, ci) {
+  if (!cfg || !Array.isArray(cfg.pieces)) return;
+  const folder = (cfg.imgFolder || '').replace(/\\/g, '/');
+  cfg.pieces.forEach(p => {
+    const key = `${ci}_${p.id}`;
+    if (!GOBELEN_IMGS[key]) {
+      const cands = [folder + p.file, 'images/1 gobelen/' + p.file, '1 gobelen/' + p.file, 'images/' + p.file, p.file];
+      const im = new Image(); let idx = 0;
+      im.onload = () => {
+        GOBELEN_URLS[key] = im.src; GOBELEN_URLS[p.id] = im.src;
+        if (isAlbumPuzzleActive(ci)) renderGobelenThumbnails();
+      };
+      im.onerror = () => { idx++; if (idx < cands.length) im.src = cands[idx]; };
+      im.src = cands[0];
+      GOBELEN_URLS[key] = cands[0]; GOBELEN_URLS[p.id] = cands[0];
+      GOBELEN_IMGS[key] = im; GOBELEN_IMGS[p.id] = im;
+    }
+  });
+}
+
+function drawStitchedGobelenBase(c, cfg, ci) {
+  ensureGobelenImages(cfg, ci);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#120d0a';
+  c.fillRect(0, 0, 900, 600);
+  c.strokeStyle = 'rgba(255,220,175,0.03)'; c.lineWidth = 1;
+  for (let x = 0; x < 900; x += 28) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 600); c.stroke(); }
+  for (let y = 0; y < 600; y += 28) { c.beginPath(); c.moveTo(0, y); c.lineTo(900, y); c.stroke(); }
+
+  (cfg.pieces || []).forEach(p => {
+    const im = GOBELEN_IMGS[`${ci}_${p.id}`] || GOBELEN_IMGS[p.id];
+    if (!im || !im.complete || im.naturalWidth <= 0) return;
+    const x = p.solved.x - p.solved.w / 2, y = p.solved.y - p.solved.h / 2;
+    c.save();
+    if (p.clipPoly && p.clipPoly.length >= 3) {
+      c.beginPath();
+      p.clipPoly.forEach(([u, v], idx) => {
+        const px = x + u * p.solved.w, py = y + v * p.solved.h;
+        idx === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
+      });
+      c.closePath();
+      c.clip();
+    }
+    c.drawImage(im, x, y, p.solved.w, p.solved.h);
+    c.restore();
+  });
+
+  (cfg.seams || []).forEach(s => {
+    const pts = (Array.isArray(s.pts) && s.pts.length >= 2) ? s.pts : [[s.x1, s.y1], [s.x2, s.y2]];
+    const { total } = gpPolyMetrics(pts);
+    c.save();
+    c.strokeStyle = 'rgba(20,10,4,0.45)'; c.lineWidth = 4; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); pts.forEach(([px, py], i) => i === 0 ? c.moveTo(px, py) : c.lineTo(px, py)); c.stroke();
+    const cnt = Math.max(4, Math.floor(total / 11));
+    for (let i = 0; i < cnt; i++) {
+      const p0 = gpEvalPolyAt(pts, (i + 0.15) / cnt), p1 = gpEvalPolyAt(pts, (i + 0.72) / cnt);
+      c.strokeStyle = 'rgba(42,22,6,0.75)'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(p0.x + p0.nx * 2.2, p0.y + p0.ny * 2.2 + 0.8); c.lineTo(p1.x - p1.nx * 2.2, p1.y - p1.ny * 2.2 + 0.8); c.stroke();
+      c.strokeStyle = '#f6df9e'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(p0.x + p0.nx * 2.2, p0.y + p0.ny * 2.2); c.lineTo(p1.x - p1.nx * 2.2, p1.y - p1.ny * 2.2); c.stroke();
+    }
+    c.restore();
+  });
+  c.restore();
+}
+
+
+function isAlbumPuzzleActive(ci = albumChapterIdx) {
+  if (gobelenPuzzle && gobelenPuzzle.ci === ci && gobelenPuzzle.settling) return true;
+  return !!getGobelenConfigForChapter(ci) && isChapterSolved(ci) && !stitchedChapters.has(ci);
+}
+
+function initGobelenPuzzle(ci) {
+  const cfg = getGobelenConfigForChapter(ci);
+  if (!cfg) { gobelenPuzzle = null; return; }
+  const saved = gobelenWork[ci] || { placed: {}, seamsDone: [] };
+  ensureGobelenImages(cfg, ci);
+  const pieces = cfg.pieces.map(p => {
+    const sp = saved.placed?.[p.id];
+    const placed = !!sp;
+    return {
+      ...JSON.parse(JSON.stringify(p)),
+      placed,
+      curX: sp ? sp.x : p.solved.x,
+      curY: sp ? sp.y : p.solved.y,
+      targetX: sp ? sp.x : p.solved.x,
+      targetY: sp ? sp.y : p.solved.y
+    };
+  });
+  const seams = cfg.seams.map(s => {
+    const copy = JSON.parse(JSON.stringify(s));
+    if (!Array.isArray(copy.pts) || copy.pts.length < 2) copy.pts = [[copy.x1, copy.y1], [copy.x2, copy.y2]];
+    const done = Array.isArray(saved.seamsDone) && saved.seamsDone.includes(copy.id);
+    return { ...copy, done, tuck: done ? 1 : 0 };
+  });
+  gobelenPuzzle = { ci, snapDist: cfg.snapDist || 55, pieces, seams, settling: null };
+}
+
+function saveGobelenPuzzleWork() {
+  if (!gobelenPuzzle) return;
+  const placed = {}, seamsDone = [];
+  gobelenPuzzle.pieces.forEach(p => { if (p.placed) placed[p.id] = { x: Math.round(p.targetX), y: Math.round(p.targetY) }; });
+  gobelenPuzzle.seams.forEach(s => { if (s.done) seamsDone.push(s.id); });
+  gobelenWork[gobelenPuzzle.ci] = { placed, seamsDone };
+  saveProgress();
+}
+
+function gpPieceById(id) { return gobelenPuzzle?.pieces.find(p => p.id === id); }
+function gpSeamDone(id) { const s = gobelenPuzzle?.seams.find(q => q.id === id); return !!(s && s.done); }
+
+function gpGetGroup(startPiece) {
+  if (!gobelenPuzzle || !startPiece) return [];
+  const res = [], vis = new Set([startPiece.id]), q = [startPiece];
+  while (q.length > 0) {
+    const cur = q.shift();
+    res.push(cur);
+    for (const s of gobelenPuzzle.seams) {
+      if (!s.done) continue;
+      let otherId = null;
+      if (s.a === cur.id) otherId = s.b;
+      else if (s.b === cur.id) otherId = s.a;
+      if (otherId && !vis.has(otherId)) {
+        const op = gpPieceById(otherId);
+        if (op && op.placed) { vis.add(otherId); q.push(op); }
+      }
+    }
+  }
+  return res;
+}
+
+function gpSeamAligned(s) {
+  const pa = gpPieceById(s.a), pb = gpPieceById(s.b);
+  if (!pa || !pb || !pa.placed || !pb.placed) return false;
+  const err = Math.hypot((pb.targetX - pa.targetX) - (pb.solved.x - pa.solved.x), (pb.targetY - pa.targetY) - (pb.solved.y - pa.solved.y));
+  return err <= (gobelenPuzzle.snapDist || 55);
+}
+
+function gpSeamUnlocked(s) {
+  if (s.done || gobelenPuzzle?.settling) return false;
+  if (!gpSeamAligned(s)) return false;
+  return (s.requires || []).every(rid => gpSeamDone(rid));
+}
+function gpPolyMetrics(pts) {
+  let total = 0; const lens = [];
+  for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); lens.push(l); total += l; }
+  return { total: total || 1, lens };
+}
+function gpEvalPolyAt(pts, tNorm) {
+  const { total, lens } = gpPolyMetrics(pts), target = Math.max(0, Math.min(1, tNorm)) * total; let acc = 0;
+  for (let i = 0; i < lens.length; i++) {
+    const l = lens[i];
+    if (acc + l >= target || i === lens.length - 1) {
+      const k = l > 0 ? (target - acc) / l : 0, x1 = pts[i][0], y1 = pts[i][1], x2 = pts[i + 1][0], y2 = pts[i + 1][1];
+      const ang = Math.atan2(y2 - y1, x2 - x1), ux = Math.cos(ang), uy = Math.sin(ang);
+      return { x: x1 + (x2 - x1) * k, y: y1 + (y2 - y1) * k, angle: ang, nx: -uy, ny: ux };
+    }
+    acc += l;
+  }
+  return { x: pts[0][0], y: pts[0][1], angle: 0, nx: 0, ny: 1 };
+}
+function gpProjectPoly(pts, px, py) {
+  const { total, lens } = gpPolyMetrics(pts); let bestDist = 1e9, bestArc = 0, acc = 0;
+  for (let i = 0; i < lens.length; i++) {
+    const x1 = pts[i][0], y1 = pts[i][1], x2 = pts[i + 1][0], y2 = pts[i + 1][1], dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+    let t = l2 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+    const d = Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    if (d < bestDist) { bestDist = d; bestArc = acc + lens[i] * t; } acc += lens[i];
+  }
+  return { proj: bestArc / total, dist: bestDist };
+}
+function gpDistPoly(px, py, pts) {
+  let b = 1e9;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const x1 = pts[i][0], y1 = pts[i][1], x2 = pts[i + 1][0], y2 = pts[i + 1][1], dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+    let t = l2 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+    b = Math.min(b, Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)));
+  }
+  return b;
+}
+function gpEffectivePts(s) {
+  const pa = gpPieceById(s.a), pb = gpPieceById(s.b);
+  const pts = (Array.isArray(s.pts) && s.pts.length >= 2) ? s.pts : [[s.x1 ?? 0, s.y1 ?? 0], [s.x2 ?? 100, s.y2 ?? 100]];
+  if (!pa || !pb) return pts; // Если кусок переименован или ещё не привязан — не падаем в ошибку!
+  const ox = ((pa.curX - pa.solved.x) + (pb.curX - pb.solved.x)) / 2, oy = ((pa.curY - pa.solved.y) + (pb.curY - pb.solved.y)) / 2;
+  return pts.map(([x, y]) => [x + ox, y + oy]);
+}function renderGobelenThumbnails() {
+  if (!gobelenPuzzle) return;
+  const box = document.getElementById('album-pieces-grid'), lbl = document.getElementById('puzzle-placed-lbl');
+  if (lbl) lbl.textContent = `${gobelenPuzzle.pieces.filter(p => p.placed).length}/${gobelenPuzzle.pieces.length}`;  
+  if (!box) return;
+  box.innerHTML = gobelenPuzzle.pieces.map(p => {
+    const src = GOBELEN_URLS[`${gobelenPuzzle.ci}_${p.id}`] || GOBELEN_URLS[p.id] || '';
+    return `<div class="piece-card ${p.placed?'placed':''}" data-pid="${p.id}" title="${p.name}"><img src="${src}" alt="" /><span>${p.placed?'✓ ':''}${p.name}</span></div>`;
+  }).join('');
+  const ghost = document.getElementById('drag-ghost');
+  box.querySelectorAll('.piece-card').forEach(card => {
+    const pid = card.dataset.pid, p = gpPieceById(pid); if (!p || p.placed) return;
+    card.addEventListener('pointerdown', e => {
+      e.preventDefault(); playTone(460, .05, 'sine', .05, 620); gpDragFromTray = pid;
+      ghost.src = GOBELEN_URLS[`${gobelenPuzzle.ci}_${pid}`] || GOBELEN_URLS[pid] || '';
+      ghost.style.display = 'block';
+      ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+    });
+  });
+}
+function completeGobelenSeam(s) {
+  if (s.done || !gobelenPuzzle) return;
+  const pa = gpPieceById(s.a), pb = gpPieceById(s.b);
+  if (!pa || !pb) return;
+
+  const grpA = gpGetGroup(pa), grpB = gpGetGroup(pb);
+  const sameGroup = grpA.some(q => q.id === pb.id);
+  s.done = true;
+
+  if (!sameGroup) {
+    const offAx = pa.targetX - pa.solved.x, offAy = pa.targetY - pa.solved.y;
+    const offBx = pb.targetX - pb.solved.x, offBy = pb.targetY - pb.solved.y;
+    let baseOx, baseOy;
+    if (grpA.length > grpB.length) { baseOx = offAx; baseOy = offAy; }
+    else if (grpB.length > grpA.length) { baseOx = offBx; baseOy = offBy; }
+    else { baseOx = (offAx + offBx) / 2; baseOy = (offAy + offBy) / 2; }
+
+    const merged = [...grpA, ...grpB];
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    merged.forEach(q => {
+      const cx = q.solved.x + baseOx, cy = q.solved.y + baseOy;
+      minX = Math.min(minX, cx - q.solved.w / 2); maxX = Math.max(maxX, cx + q.solved.w / 2);
+      minY = Math.min(minY, cy - q.solved.h / 2); maxY = Math.max(maxY, cy + q.solved.h / 2);
+    });
+    if (minX < 10) baseOx += (10 - minX);
+    if (maxX > 890) baseOx -= (maxX - 890);
+    if (minY < 10) baseOy += (10 - minY);
+    if (maxY > 590) baseOy -= (maxY - 590);
+
+    merged.forEach(q => {
+      q.targetX = q.solved.x + baseOx;
+      q.targetY = q.solved.y + baseOy;
+    });
+  }
+
+  playTone(620, .14, 'triangle', .08, 960);
+  const effPts = gpEffectivePts(s);
+  const mid = gpEvalPolyAt(effPts, 0.5);
+  spawnBeadEffectBurst(mid.x / 2, mid.y / 2, '#ffe885');
+  saveGobelenPuzzleWork();
+
+  const validSeams = gobelenPuzzle.seams.filter(q => gpPieceById(q.a) && gpPieceById(q.b));
+  if (validSeams.length > 0 && validSeams.every(q => q.done)) {
+    const ci = gobelenPuzzle.ci;
+    stitchedChapters.add(ci); delete gobelenWork[ci]; saveProgress();
+    gobelenPuzzle.settling = {
+      start: performance.now(),
+      duration: 950,
+      from: gobelenPuzzle.pieces.map(p => ({ p, x: p.curX, y: p.curY }))
+    };
+    gobelenPuzzle.pieces.forEach(p => { p.targetX = p.solved.x; p.targetY = p.solved.y; });
+    tapestryWave = { start: performance.now(), duration: 1500, x0: 225, y0: 150, col: '#ffe885' };
+    playTone(880, .25, 'sine', .08, 1240);
+    showToast('✦ Гобелен сшит! Встаёт на место...');
+    renderAlbumUI();
+    setTimeout(() => {
+      if (gobelenPuzzle && gobelenPuzzle.ci === ci) gobelenPuzzle.settling = null;
+      renderAlbumUI();
+    }, 1020);
+  } else {
+    renderAlbumUI();
+  }
+}
+function gpGetOutwardNormals(p) {
+  if (p._outNormals && p._outNormals.length === p.clipPoly.length) return p._outNormals;
+  const poly = p.clipPoly, n = poly.length;
+  let area2 = 0;
+  for (let i = 0; i < n; i++) {
+    const [u1, v1] = poly[i], [u2, v2] = poly[(i + 1) % n];
+    area2 += (u1 * v2 - u2 * v1);
+  }
+  const sign = area2 >= 0 ? 1 : -1;
+  const edgeN = poly.map(([u1, v1], i) => {
+    const [u2, v2] = poly[(i + 1) % n];
+    const du = u2 - u1, dv = v2 - v1, len = Math.hypot(du, dv);
+    return len > 1e-6 ? [sign * (dv / len), sign * (-du / len)] : [0, 0];
+  });
+  p._outNormals = poly.map((_, i) => {
+    const a = edgeN[(i - 1 + n) % n], b = edgeN[i];
+    const sx = a[0] + b[0], sy = a[1] + b[1], sl = Math.hypot(sx, sy);
+    if (sl > 1e-6) return [sx / sl, sy / sl];
+    const al = Math.hypot(a[0], a[1]);
+    return al > 1e-6 ? a : [0, 0];
+  });
+  return p._outNormals;
+}
+
+function drawAlbumPuzzleMode(c, t) {
+  if (!gobelenPuzzle) return;
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#120d0a'; c.fillRect(0, 0, 900, 600);
+  c.strokeStyle = 'rgba(255,220,175,0.035)'; c.lineWidth = 1;
+  for (let x = 0; x < 900; x += 28) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 600); c.stroke(); }
+  for (let y = 0; y < 600; y += 28) { c.beginPath(); c.moveTo(0, y); c.lineTo(900, y); c.stroke(); }
+
+  if (gobelenPuzzle.settling) {
+    const st = gobelenPuzzle.settling;
+    const raw = Math.min(1, (performance.now() - st.start) / st.duration);
+    const ease = 1 - Math.pow(1 - raw, 3);
+    st.from.forEach(item => {
+      item.p.curX = item.x + (item.p.solved.x - item.x) * ease;
+      item.p.curY = item.y + (item.p.solved.y - item.y) * ease;
+    });
+  } else {
+    gobelenPuzzle.pieces.forEach(p => { p.curX += (p.targetX - p.curX) * 0.20; p.curY += (p.targetY - p.curY) * 0.20; });
+  }
+  gobelenPuzzle.seams.forEach(s => { if (s.done && s.tuck < 1) s.tuck = Math.min(1, s.tuck + 0.045); });
+
+  const draggedIds = new Set((gpDragGroup || []).map(q => q.id));
+  const drawOnePiece = (p) => {
+    if (!p.placed) return;
+    const im = GOBELEN_IMGS[`${gobelenPuzzle.ci}_${p.id}`] || GOBELEN_IMGS[p.id];
+    if (!im || !im.complete || im.naturalWidth <= 0) return;
+    const x = p.curX - p.solved.w / 2, y = p.curY - p.solved.h / 2;
+    const rel = gobelenPuzzle.seams.filter(s => (s.a === p.id || s.b === p.id) && s.tuck > 0.001);
+    c.save();
+    if (p.clipPoly && p.clipPoly.length >= 3 && rel.length > 0) {
+      const normals = gpGetOutwardNormals(p);
+      c.beginPath();
+      p.clipPoly.forEach(([u, v], idx) => {
+        const [nx, ny] = normals[idx];
+        const rawU = u + nx * 1.5, rawV = v + ny * 1.5;
+        const vx = p.solved.x - p.solved.w / 2 + u * p.solved.w, vy = p.solved.y - p.solved.h / 2 + v * p.solved.h;
+        let tuckAmt = 0;
+        for (const s of rel) if (gpDistPoly(vx, vy, s.pts) < 95) tuckAmt = Math.max(tuckAmt, s.tuck);
+        const cu = rawU + (u - rawU) * tuckAmt, cv = rawV + (v - rawV) * tuckAmt;
+        idx === 0 ? c.moveTo(x + cu * p.solved.w, y + cv * p.solved.h) : c.lineTo(x + cu * p.solved.w, y + cv * p.solved.h);
+      });
+      c.closePath(); c.clip();
+    }
+    if (!gobelenPuzzle.settling) {
+      const isDrag = draggedIds.has(p.id);
+      c.shadowColor = isDrag ? 'rgba(0,0,0,0.82)' : 'rgba(0,0,0,0.58)';
+      c.shadowBlur = isDrag ? 24 : 14;
+      c.shadowOffsetY = isDrag ? 10 : 5;
+    }
+    c.drawImage(im, x, y, p.solved.w, p.solved.h);
+    c.restore();
+  };
+
+  const drawDoneSeam = (s) => {
+    const pts = gpEffectivePts(s), { total } = gpPolyMetrics(pts);
+    c.save(); c.globalAlpha = Math.min(1, s.tuck * 1.4);
+    c.strokeStyle = 'rgba(20,10,4,0.45)'; c.lineWidth = 4; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); pts.forEach(([px, py], i) => i === 0 ? c.moveTo(px, py) : c.lineTo(px, py)); c.stroke();
+    const cnt = Math.max(4, Math.floor(total / 11));
+    for (let i = 0; i < cnt; i++) {
+      const p0 = gpEvalPolyAt(pts, (i + 0.15) / cnt), p1 = gpEvalPolyAt(pts, (i + 0.72) / cnt);
+      c.strokeStyle = 'rgba(42,22,6,0.75)'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(p0.x + p0.nx * 2.2, p0.y + p0.ny * 2.2 + 0.8); c.lineTo(p1.x - p1.nx * 2.2, p1.y - p1.ny * 2.2 + 0.8); c.stroke();
+      c.strokeStyle = '#f6df9e'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(p0.x + p0.nx * 2.2, p0.y + p0.ny * 2.2); c.lineTo(p1.x - p1.nx * 2.2, p1.y - p1.ny * 2.2); c.stroke();
+    }
+    c.restore();
+  };
+
+  // Сначала рисуем все неперетаскиваемые куски и их швы, затем перетаскиваемую группу поверх них
+  const bgPieces = gobelenPuzzle.pieces.filter(p => !draggedIds.has(p.id));
+  const fgPieces = gobelenPuzzle.pieces.filter(p => draggedIds.has(p.id));
+  bgPieces.forEach(drawOnePiece);
+  gobelenPuzzle.seams.forEach(s => { if (s.done && gpPieceById(s.a) && gpPieceById(s.b) && !draggedIds.has(s.a) && !draggedIds.has(s.b)) drawDoneSeam(s); });
+  fgPieces.forEach(drawOnePiece);
+  gobelenPuzzle.seams.forEach(s => { if (s.done && gpPieceById(s.a) && gpPieceById(s.b) && (draggedIds.has(s.a) || draggedIds.has(s.b))) drawDoneSeam(s); });
+
+  // Свободные открытые швы (куски рядом друг с другом!)
+  gobelenPuzzle.seams.forEach(s => {
+    if (s.done || !gpPieceById(s.a) || !gpPieceById(s.b) || !gpSeamUnlocked(s)) return;
+    const pts = gpEffectivePts(s), pulse = 0.5 + 0.5 * Math.sin(t * 6);
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = `rgba(255,220,115,${0.35 + 0.35 * pulse})`; c.lineWidth = 6;
+    c.beginPath(); pts.forEach(([px, py], i) => i === 0 ? c.moveTo(px, py) : c.lineTo(px, py)); c.stroke();
+    c.strokeStyle = '#ffe99e'; c.lineWidth = 2.2; c.setLineDash([6, 5]);
+    c.beginPath(); pts.forEach(([px, py], i) => i === 0 ? c.moveTo(px, py) : c.lineTo(px, py)); c.stroke(); c.setLineDash([]); c.restore();
+
+    const drawGNeedle = (nx, ny, ang, pulseSc, tx, ty) => {
+      c.save(); const cos = Math.cos(ang), sin = Math.sin(ang), ex = nx - 15 * pulseSc * cos, ey = ny - 15 * pulseSc * sin;
+      const mx = (ex + tx) / 2 - sin * 14, my = (ey + ty) / 2 + cos * 14;
+      c.strokeStyle = 'rgba(42,22,8,0.6)'; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+      c.strokeStyle = '#ffe599'; c.lineWidth = 2; c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+      c.translate(nx, ny); c.rotate(ang); c.scale(pulseSc, pulseSc);
+      c.fillStyle = 'rgba(0,0,0,0.48)'; c.beginPath(); c.ellipse(1, 6, 22, 4, 0, 0, Math.PI * 2); c.fill();
+      const ng = c.createLinearGradient(-20, -4, 24, 4); ng.addColorStop(0, '#cfd8df'); ng.addColorStop(0.35, '#fff'); ng.addColorStop(0.75, '#aebcc6'); ng.addColorStop(1, '#eef5fa');
+      c.fillStyle = ng; c.strokeStyle = '#2d3942'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(24, 0); c.quadraticCurveTo(6, -4, -17, -3.3); c.quadraticCurveTo(-21, 0, -17, 3.3); c.quadraticCurveTo(6, 4, 24, 0); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#26170b'; c.strokeStyle = '#f0c05a'; c.lineWidth = 1.3; c.beginPath(); c.ellipse(-14.5, 0, 3.8, 1.4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.restore();
+    };
+    if (gpActiveSeam === s) {
+      const { total } = gpPolyMetrics(pts), steps = Math.max(6, Math.floor(total / 14)), arr = [];
+      for (let i = 0; i <= steps; i++) { const k = i / steps; if (k + 0.001 < Math.min(gpSewA, gpSewB) || k - 0.001 > Math.max(gpSewA, gpSewB)) continue; const ep = gpEvalPolyAt(pts, k); arr.push({ ax: ep.x + ep.nx * 6, ay: ep.y + ep.ny * 6, bx: ep.x - ep.nx * 6, by: ep.y - ep.ny * 6 }); }
+      if (arr.length) {
+        c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+        arr.forEach((pt, i) => { if (i === 0) c.moveTo(pt.ax, pt.ay); c.lineTo(pt.bx, pt.by); if (i + 1 < arr.length) c.lineTo(arr[i + 1].ax, arr[i + 1].ay); });
+        c.strokeStyle = 'rgba(42,22,8,0.75)'; c.lineWidth = 3.8; c.stroke(); c.strokeStyle = '#ffe599'; c.lineWidth = 2.1; c.stroke(); c.restore();
+      }
+      const curEp = gpEvalPolyAt(pts, gpSewCur), lp = arr[arr.length - 1];
+      drawGNeedle(curEp.x, curEp.y, curEp.angle - 0.55 + Math.sin(gpSewCur * 18) * 0.14, 1.15, lp ? lp.ax : pts[0][0], lp ? lp.ay : pts[0][1]);
+    } else if (!gpActiveSeam) {
+      const demEp = gpEvalPolyAt(pts, 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 2.5)));
+      drawGNeedle(demEp.x, demEp.y - 5, demEp.angle - 0.6, 1.0 + pulse * 0.08, pts[0][0], pts[0][1]);
+    }
+  });
+
+  if (gobelenPuzzle.settling) {
+    const st = gobelenPuzzle.settling, p = Math.min(1, (performance.now() - st.start) / st.duration), fade = Math.sin(p * Math.PI);
+    c.save(); c.strokeStyle = `rgba(255, 224, 120, ${fade * 0.85})`; c.lineWidth = 4; c.strokeRect(6, 6, 888, 588); c.restore();
+  }
+  c.restore();
+}
+function applyRandomAlbumIcons() {
+  const n = SIDE_ICONS.length, iL = Math.floor(Math.random() * n);
+  let iR = Math.floor(Math.random() * n); if (iR === iL) iR = (iL + 1) % n;
+  const lc = document.getElementById('album-left-card'), rc = document.getElementById('album-right-card');
+  if (lc) lc.style.backgroundImage = `url('${SIDE_ICONS[iL]}')`;
+  if (rc) rc.style.backgroundImage = `url('${SIDE_ICONS[iR]}')`;
+}
+function openAlbum(){
+  clearEndingTimer(); clearTimeout(storyNotePopupTimer); storyNotePending = false;
+  if (window.PaperNote) PaperNote.hideInstant();
+  applyRandomAlbumIcons();
+  if (getGobelenConfigForChapter(albumChapterIdx) && isChapterSolved(albumChapterIdx) && !stitchedChapters.has(albumChapterIdx)) initGobelenPuzzle(albumChapterIdx);
+  document.getElementById('album-modal').classList.add('show');
+  renderAlbumUI(); requestAnimationFrame(fitAlbumCanvas); setTimeout(fitAlbumCanvas, 40);
+  if(!albumRaf) albumLoop();
+}
+function findTargetPlayChapter() {
+  if (isChapterUnlocked(albumChapterIdx) && !isChapterSolved(albumChapterIdx) && getChapterLevels(albumChapterIdx).length > 0) return albumChapterIdx;
+  for (let ci = 0; ci < CHAPTERS.length; ci++) if (isChapterUnlocked(ci) && !isChapterSolved(ci) && getChapterLevels(ci).length > 0) return ci;
+  return null;
+}
+function closeAlbum(){
+  clearEndingTimer(); clearTimeout(storyNotePopupTimer); storyNotePending = false;
+  if (window.PaperNote) PaperNote.hideInstant();  
+  document.getElementById('album-modal').classList.remove('show');
+  if(albumRaf){cancelAnimationFrame(albumRaf);albumRaf=null;}
+  if (state && (state.mending || state.won)) { const targetCi = findTargetPlayChapter(); if (targetCi !== null) selectChapter(targetCi); }
+}
+function switchAlbumChapter(ci){
+  if(!isChapterUnlocked(ci)){ const prev = CHAPTERS[ci - 1]; showToast(prev ? `Сначала заверши «${prev.title}» и вшей весь бисер!` : 'Сначала заверши предыдущую главу!'); return; }
+  clearEndingTimer(); clearTimeout(storyNotePopupTimer); storyNotePending = false; tapestryWave = null; gobelenTransition = null;
+  albumChapterIdx=ci;
+  if (getGobelenConfigForChapter(ci) && isChapterSolved(ci) && !stitchedChapters.has(ci)) initGobelenPuzzle(ci);
+  renderAlbumUI(); requestAnimationFrame(fitAlbumCanvas);
+}
+function goFromAlbumToChapter(ci){ closeAlbum(); selectChapter(ci); }
+function getAnchorSpot(chap){ return chap.anchorSpot || {x:225, y:78}; }
+function isEndingReady(ci){ const ch=CHAPTERS[ci]; if(!ch||!isEndingChapter(ci))return false; return isChapterSolved(ci) && getChapterBeadsPlaced(ci)>=ch.beadsTotal; }
+
+let gobelenResetTimer = null;
+function resetCurrentGobelenPuzzle(btn) {
+  const ci = albumChapterIdx;
+  if (!getGobelenConfigForChapter(ci)) return;
+
+  const hasWork = !!(gobelenPuzzle && (gobelenPuzzle.pieces.some(p => p.placed) || gobelenPuzzle.seams.some(s => s.done))) || stitchedChapters.has(ci);
+  if (btn && hasWork && !btn.dataset.confirm) {
+    btn.dataset.confirm = '1';
+    btn.dataset.origText = btn.textContent;
+    btn.textContent = '⚠️ Точно заново? (нажми ещё раз)';
+    btn.style.borderColor = '#ff6b6b';
+    btn.style.color = '#ffb3b3';
+    clearTimeout(gobelenResetTimer);
+    gobelenResetTimer = setTimeout(() => {
+      if (document.body.contains(btn)) {
+        delete btn.dataset.confirm;
+        btn.textContent = btn.dataset.origText || '↺ Сбросить сшивку';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+      }
+    }, 3000);
+    return;
+  }
+
+  clearTimeout(gobelenResetTimer);
+
+  // Сбрасываем ТОЛЬКО пазл и швы текущего гобелена (уровни, бисер и другие главы не трогаем)
+  stitchedChapters.delete(ci);
+  delete gobelenWork[ci];
+
+  // На случай бага очищаем все активные состояния перетаскивания и иглы
+  gpDragGroup = null;
+  gpDragStart = null;
+  gpDragOrig = null;
+  gpLastAlignedCnt = 0;
+  gpDragFromTray = null;
+  gpActiveSeam = null;
+  gpSewA = 0;
+  gpSewB = 0;
+  gpSewCur = 0;
+  gpLastTick = -1;
+  tapestryWave = null;
+  albumSparks = [];
+  const ghost = document.getElementById('drag-ghost');
+  if (ghost) ghost.style.display = 'none';
+
+  saveProgress();
+  initGobelenPuzzle(ci);
+  renderAlbumUI();
+  playTone(260, .12, 'triangle', .06, 180);
+  showToast('Сшивка этого гобелена сброшена — можно собрать заново!');
+}
+
+function renderAlbumUI(){
+  const chap=CHAPTERS[albumChapterIdx];
+  document.getElementById('album-title').textContent=chap.albumTitle;
+  const bar=document.getElementById('album-chapters'); bar.innerHTML='';
+  CHAPTERS.forEach((ch,ci)=>{
+    const b=document.createElement('button'), locked=!isChapterUnlocked(ci);
+    b.className='chap-btn'+(ci===albumChapterIdx?' active':'')+(ch.secret?' secret':'')+(locked?' locked':'');
+    b.textContent=locked?`🔒 ${ch.title}`:ch.title; b.onclick=()=>switchAlbumChapter(ci); bar.appendChild(b);
+  });
+
+  const puzzleMode = isAlbumPuzzleActive(albumChapterIdx);
+  document.getElementById('album-left-beads').style.display = puzzleMode ? 'none' : 'flex';
+  document.getElementById('album-left-puzzle').style.display = puzzleMode ? 'flex' : 'none';
+  const acts = document.getElementById('album-actions');
+
+  if (puzzleMode) {
+    if (!gobelenPuzzle || gobelenPuzzle.ci !== albumChapterIdx) initGobelenPuzzle(albumChapterIdx);
+    renderGobelenThumbnails();
+    const placedCnt = gobelenPuzzle.pieces.filter(p => p.placed).length, totalP = gobelenPuzzle.pieces.length;
+    const validSeams = gobelenPuzzle.seams.filter(s => gpPieceById(s.a) && gpPieceById(s.b));
+    const seamCnt = validSeams.filter(s => s.done).length, totalS = validSeams.length;
+    const readySeams = validSeams.filter(gpSeamUnlocked).length;
+    acts.innerHTML = `
+      <div class="stat-box"><div class="stat-ico">🧩</div><div class="stat-txt"><div class="stat-val">${placedCnt}/${totalP}</div><div class="stat-lbl">На холсте</div></div></div>
+      <div class="stat-box"><div class="stat-ico">🪡</div><div class="stat-txt"><div class="stat-val">${seamCnt}/${totalS}</div><div class="stat-lbl">Сшито швов</div></div></div>
+      <div class="album-info-note" style="color:#ffe7ad;border-color:rgba(240,192,90,0.4);">
+        ${gobelenPuzzle.settling
+          ? '✨ Гобелен собран и встаёт на место!'
+          : (readySeams > 0
+              ? 'Проведи по золотой иголке вдоль шва!'
+              : (placedCnt < 2
+                  ? 'Перетащи лоскуты слева на холст.'
+                  : 'Подвинь подходящие лоскуты краем друг к другу — появится шов!'))}
+      </div>
+      <button class="album-side-btn" onclick="resetCurrentGobelenPuzzle(this)" style="margin-top:4px;" title="Начать сборку и сшивку только этого гобелена заново">↺ Сбросить сшивку</button>`;
+    return;
+  }
+
+  const avail=getChapterAvailableBeads(albumChapterIdx), placed=getChapterBeadsPlaced(albumChapterIdx), qBtn=document.getElementById('quick-bead-btn');
+  if(avail>0 && placed<chap.beadsTotal){
+    qBtn.style.display='inline-flex';
+    const spLabel=chap.secret && chap.beadSpots[0]?.label?`: ${chap.beadSpots[0].label}`:` (${avail})`;
+    qBtn.textContent=`✦ Вшить бисер${spLabel}`;
+  }else qBtn.style.display='none';
+
+  document.getElementById('album-bead-info').textContent = `${placed}/${chap.beadsTotal}`;
+  document.getElementById('album-bead-sub').textContent = avail > 0 ? `Свободно: ✦ ${avail}` : (chap.secret ? 'Особый бисер' : 'Вшито в гобелен');
+
+  const nextChIdx = albumChapterIdx + 1, nextCh = CHAPTERS[nextChIdx], nextUnlocked = nextCh && isChapterUnlocked(nextChIdx), endDone = isEndingReady(albumChapterIdx);
+  document.getElementById('album-secret-info').textContent = endDone
+    ? '⚓ Нажми на мигающий якорь или «Дальше»!'
+    : (nextCh ? (nextUnlocked ? `✦ Открыта: ${nextCh.title}` : `До «${nextCh.title}»: ${placed}/${chap.beadsTotal}`) : `Украшено: ${placed}/${chap.beadsTotal}`);
+
+  const chLevels=getChapterLevels(albumChapterIdx), chSolved=isChapterSolved(albumChapterIdx);
+  const noneSolved=chLevels.length>0 && chLevels.every(o=>!solvedLevels.has(o.i)), anySolvedInChap = chLevels.some(o=>solvedLevels.has(o.i));
+  let html = '';
+  if (anySolvedInChap || placed > 0 || isEndingChapter(albumChapterIdx)) html += `<button class="album-side-btn" onclick="openChapterStoryNote(${albumChapterIdx}, null)">📜 Листок истории</button>`;
+  if (endDone) html += `<button class="album-side-btn gold-btn big-next" onclick="triggerReturnToAttic()">⚓ Дальше →</button>`;
+  else if (chLevels.length > 0 && !chSolved && isChapterUnlocked(albumChapterIdx)) {
+    const cls = chap.secret ? 'secret-btn' : 'primary';
+    html += `<button class="album-side-btn ${cls} big-next" onclick="goFromAlbumToChapter(${albumChapterIdx})">${noneSolved ? '🪡 Сшить лоскуты →' : 'Продолжить шить →'}</button>`;
+  } else if (nextUnlocked) {
+    const hasLv = getChapterLevels(nextChIdx).length > 0, cls = nextCh.secret ? 'secret-btn' : 'primary';
+    html += `<button class="album-side-btn ${cls} big-next" onclick="${hasLv ? `goFromAlbumToChapter(${nextChIdx})` : `switchAlbumChapter(${nextChIdx})`}">Дальше:<br>${nextCh.title} →</button>`;
+  }
+  if (getGobelenConfigForChapter(albumChapterIdx) && stitchedChapters.has(albumChapterIdx)) {
+    html += `<button class="album-side-btn" onclick="resetCurrentGobelenPuzzle(this)" style="opacity:.82;font-size:11.5px;padding:6px 8px;" title="Разобрать и сшить этот гобелен заново">↺ Пересобрать гобелен</button>`;
+  }
+  acts.innerHTML = html;
+
+  if(endDone && !endingReached){
+    endingReached=true; saveProgress(); updateChestButtonsUI();
+    if(!endingAutoDone && !storyNotePending && !isPaperReaderOpen()){
+      showToast('⚓ Нажми на мигающий якорь! (автопереход через 5 сек)');
+      clearEndingTimer();
+      endingTimer=setTimeout(()=>{ if(document.getElementById('album-modal').classList.contains('show') && isEndingReady(albumChapterIdx)) triggerReturnToAttic(); },5000);
+    }
+  }
+}
+function spawnBeadEffectBurst(x,y,col='#fff3b0'){
+  albumSparks.push({type:'ring',x,y,r:6,life:1,col});
+  for(let i=0;i<22;i++){ const a=(Math.PI*2*i)/22+Math.random()*.2, spd=1.2+Math.random()*2.8; albumSparks.push({type:'dot',x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,life:1,col:i%2===0?col:'#fff'}); }
+}
+function placeBeadAtSpot(idx){
+  const chap=CHAPTERS[albumChapterIdx];
+  if(getChapterAvailableBeads(albumChapterIdx)<=0){ showToast("Нет свободного бисера в этой главе — собери ✦ на уровнях!"); return; }
+  const placed=placedBeads[albumChapterIdx]||(placedBeads[albumChapterIdx]=[]);
+  if(placed.includes(idx))return;
+  const nextCh=albumChapterIdx+1, hasNext=nextCh<CHAPTERS.length;
+  placed.push(idx); saveProgress();
+  const sp=getActiveBeadSpots(albumChapterIdx)[idx], burstCol = sp.color || (chap.specialColor==='red'?'#ff4d6d':(chap.specialColor==='yellow'?'#ffe55c':(chap.specialColor==='orange'?'#ff9838':(chap.specialColor==='green'?'#5ef5a8':'#9be8ff'))));
+  spawnBeadEffectBurst(sp.x,sp.y,burstCol); playTone(880,.1,'sine',.08,1240);
+  if (placed.length>=chap.beadsTotal) {
+    storyNotePending = true;
+    const unlockedNext = (hasNext && isChapterUnlocked(nextCh)) ? nextCh : null;
+    tapestryWave = { start: performance.now(), duration: 1550, x0: sp.x, y0: sp.y, col: burstCol };
+    // Эффектное рассыпание всех бусин в волшебную пыльцу!
+    const allSpots = getActiveBeadSpots(albumChapterIdx);
+    allSpots.forEach((spt, si) => {
+      setTimeout(() => {
+        const sCol = spt.color || '#ffe875';
+        spawnBeadEffectBurst(spt.x, spt.y, sCol);
+      }, si * 75);
+    });
+    renderChapters(); renderAlbumUI(); updateHeaderCounts();
+    if(chap.secret) setTimeout(()=>{ playTone(1046,.2,'sine',.08); showToast(chap.specialColor==='red'?'♥ Сердце гобелена забилось!':'✦ Огонёк гобелена зажжён!'); },150);
+    clearTimeout(storyNotePopupTimer);
+    storyNotePopupTimer = setTimeout(() => {
+      if (document.getElementById('album-modal').classList.contains('show') && albumChapterIdx === chap.id) openChapterStoryNote(chap.id, unlockedNext);
+      else storyNotePending = false;
+    }, 1650);
+    return;
+  }
+  renderAlbumUI(); updateHeaderCounts();
+}
+function insertNextBead(){ const chap=CHAPTERS[albumChapterIdx], placed=placedBeads[albumChapterIdx]||[]; 
+const spots=getActiveBeadSpots(albumChapterIdx); for(let i=0;i<spots.length;i++)
+  if(!placed.includes(i)){ placeBeadAtSpot(i); return; } }
+
+function hexRgb(hex, def='255,215,110'){
+  if(!hex||hex[0]!=='#'||(hex.length!==7&&hex.length!==4))return def;
+  if(hex.length===4) hex='#'+hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3];
+  const n=parseInt(hex.slice(1),16); return isNaN(n)?def:`${(n>>16)&255},${(n>>8)&255},${n&255}`;
+}
+function drawStarSparkle(c,x,y,r,alpha,col='#fff6c4'){
+  c.save(); c.globalAlpha=alpha; c.fillStyle=col;
+  c.beginPath(); c.moveTo(x,y-r); c.quadraticCurveTo(x,y,x+r,y); c.quadraticCurveTo(x,y,x,y+r); c.quadraticCurveTo(x,y,x-r,y); c.quadraticCurveTo(x,y,x,y-r); c.fill(); c.restore();
+}
+function drawFlameBead(c, x, y, t, rgb, size=1){
+  const sway=Math.sin(t*4.5+x)*2.0*size, f=0.90+0.10*Math.sin(t*4.8+y), glow=c.createRadialGradient(x,y-3*size,1,x,y-3*size,34*f*size);
+  glow.addColorStop(0,`rgba(${rgb},0.78)`); glow.addColorStop(0.45,`rgba(${rgb},0.32)`); glow.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=glow; c.beginPath(); c.arc(x,y-3*size,34*f*size,0,Math.PI*2); c.fill();
+  c.save(); c.beginPath(); c.moveTo(x, y+6*size); c.bezierCurveTo(x-10*size, y+2*size, x-7*size, y-8*size, x+sway, y-17*f*size); c.bezierCurveTo(x+7*size, y-8*size, x+10*size, y+2*size, x, y+6*size);
+  const fg=c.createLinearGradient(x,y+6*size,x,y-17*size); fg.addColorStop(0,`rgba(${rgb},0.95)`); fg.addColorStop(0.65,`rgb(${rgb})`); fg.addColorStop(1,'#ffffff');
+  c.fillStyle=fg; c.fill(); c.beginPath(); c.moveTo(x, y+4*size); c.bezierCurveTo(x-4.5*size, y+1*size, x-3*size, y-5*size, x+sway*0.5, y-10*f*size); c.bezierCurveTo(x+3*size, y-5*size, x+4.5*size, y+1*size, x, y+4*size);
+  c.fillStyle='rgba(255,255,235,0.92)'; c.fill(); c.restore();
+  for(let i=0;i<4;i++){ const ph=(t*1.2+i*0.25+x*0.01)%1, sx=x+Math.sin(t*3.8+i*2.1)*6*size, sy=y-4*size-ph*22*size; c.fillStyle=`rgba(${rgb},${(1-ph)*0.85})`; c.beginPath(); c.arc(sx,sy,(1-ph)*2.3*size+0.7,0,Math.PI*2); c.fill(); }
+}
+function drawHeartPath(c, cx, cy, sz){
+  const y=cy-sz*0.65; c.beginPath(); c.moveTo(cx, y+sz*0.35);
+  c.bezierCurveTo(cx-sz*0.05, y-sz*0.15, cx-sz*0.95, y-sz*0.15, cx-sz*0.95, y+sz*0.38);
+  c.bezierCurveTo(cx-sz*0.95, y+sz*0.85, cx-sz*0.35, y+sz*1.15, cx, y+sz*1.48);
+  c.bezierCurveTo(cx+sz*0.35, y+sz*1.15, cx+sz*0.95, y+sz*0.85, cx+sz*0.95, y+sz*0.38);
+  c.bezierCurveTo(cx+sz*0.95, y-sz*0.15, cx+sz*0.05, y-sz*0.15, cx, y+sz*0.35); c.closePath();
+}
+function drawHeartBead(c, x, y, t, col='#ff3b63', sc=1){
+  const rgb=hexRgb(col,'255,59,99'), cyc=(t*0.85)%1, beat=Math.min(1, Math.exp(-Math.pow((cyc-0.14)/0.055,2)) + 0.78*Math.exp(-Math.pow((cyc-0.30)/0.065,2)));
+  const rGlow=(36+beat*24)*sc, glow=c.createRadialGradient(x,y,2*sc,x,y,rGlow);
+  glow.addColorStop(0,`rgba(${rgb},${0.68+beat*0.28})`); glow.addColorStop(0.45,`rgba(${rgb},${0.28+beat*0.18})`); glow.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=glow; c.beginPath(); c.arc(x,y,rGlow,0,Math.PI*2); c.fill();
+  if(cyc>0.12){ const wp=(cyc-0.12)/0.88; c.save(); c.strokeStyle=`rgba(${rgb},${(1-wp)*0.65})`; c.lineWidth=2.2; c.beginPath(); c.arc(x,y,(10+wp*34)*sc,0,Math.PI*2); c.stroke(); c.restore(); }
+  for(let i=0;i<3;i++){ const ph=(t*0.55+i*0.33)%1, hx=x+Math.sin(t*3+i*2.1)*9*sc, hy=y-(8+ph*26)*sc; c.save(); c.globalAlpha=(1-ph)*0.8; c.fillStyle=`rgb(${rgb})`; drawHeartPath(c,hx,hy,3.6*sc*(1-ph*0.3)); c.fill(); c.restore(); }
+  const sz=(8.4+beat*2.9)*sc, hg=c.createRadialGradient(x-2.5*sc,y-3*sc,1,x,y,sz*1.35); hg.addColorStop(0,'#ffe5ec'); hg.addColorStop(0.38,`rgb(${rgb})`); hg.addColorStop(1,'#5e0016');
+  c.fillStyle=hg; drawHeartPath(c,x,y,sz); c.fill(); c.strokeStyle='#ffe5ec'; c.lineWidth=1.3; c.stroke();
+}
+function drawBeadEffects(c, chapIdx, placed, t, W, H){
+  const spots = getActiveBeadSpots(chapIdx); if(!spots.length)return;
+  placed.forEach((idx)=>{
+    const sp = spots[idx]; if(!sp)return;
+    const ph=t*2.6+idx*1.3, col=sp.color, sc=sp.scale||1, deg=(typeof sp.angle==='number')?sp.angle:(sp.kind==='lens'?-10:(sp.kind==='secretYellow'?14:-163));
+    if(sp.kind==='secretRed') drawHeartBead(c, sp.x, sp.y, t, col||'#ff3b63', sc);
+    else if(sp.kind==='secretYellow'){
+      const rgb=hexRgb(col,'255,225,85'), len=260*sc, hw=46*sc, cw=4*sc;
+      c.save(); c.translate(sp.x,sp.y); c.rotate(deg*Math.PI/180+Math.sin(t*1.1)*0.08);
+      const lg=c.createLinearGradient(0,0,len,0); lg.addColorStop(0,`rgba(${rgb},.55)`); lg.addColorStop(1,`rgba(${rgb},0)`);
+      c.fillStyle=lg; c.beginPath(); c.moveTo(0,-cw); c.lineTo(len,-hw); c.lineTo(len,hw); c.lineTo(0,cw); c.closePath(); c.fill(); c.restore();
+      drawFlameBead(c,sp.x,sp.y,t,rgb,1.05*sc);
+    }else if(sp.kind==='secretOrange') drawFlameBead(c,sp.x,sp.y,t,hexRgb(col,'255,145,45'),1.1*sc);
+    else if(sp.kind==='secretGreen'){
+      const rgb=hexRgb(col,'85,255,165');
+      c.save(); for(let w=0;w<5;w++){ const wy=sp.y+(18+w*14)*sc, ww=(8+w*6)*sc; c.strokeStyle=`rgba(${rgb},${(.42-w*.06)*(.7+.3*Math.sin(t*4+w))})`; c.lineWidth=1.8; c.beginPath(); c.moveTo(sp.x-ww,wy); c.lineTo(sp.x+ww,wy); c.stroke(); } c.restore();
+      drawFlameBead(c,sp.x,sp.y,t,rgb,1.05*sc);
+    }else if(sp.kind==='beacon'||sp.kind==='lens'){
+      const rgb=hexRgb(col,'255,225,115'), ang=deg*Math.PI/180+Math.sin(t*1.0+idx)*0.12, len=190*sc, hw=38*sc, cw=4*sc;
+      c.save(); c.translate(sp.x,sp.y); c.rotate(ang);
+      const lg=c.createLinearGradient(0,0,len,0); lg.addColorStop(0,`rgba(${rgb},.55)`); lg.addColorStop(1,`rgba(${rgb},0)`);
+      c.fillStyle=lg; c.beginPath(); c.moveTo(0,-cw); c.lineTo(len,-hw); c.lineTo(len,hw); c.lineTo(0,cw); c.closePath(); c.fill(); c.restore();
+      const rg=c.createRadialGradient(sp.x,sp.y,2*sc,sp.x,sp.y,32*sc); rg.addColorStop(0,`rgba(${rgb},.75)`); rg.addColorStop(1,'rgba(0,0,0,0)');
+      c.fillStyle=rg; c.beginPath(); c.arc(sp.x,sp.y,32*sc,0,Math.PI*2); c.fill(); drawStarSparkle(c,sp.x,sp.y,(11+Math.sin(t*5)*3)*sc,.85,`rgb(${rgb})`);
+    }else if(sp.kind==='moon'){
+      const rgb=hexRgb(col,'255,240,175'), a=.38+.18*Math.sin(t*2.1), rg=c.createRadialGradient(sp.x,sp.y,4*sc,sp.x,sp.y,44*sc);
+      rg.addColorStop(0,`rgba(${rgb},${a})`); rg.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=rg; c.beginPath(); c.arc(sp.x,sp.y,44*sc,0,Math.PI*2); c.fill();
+      drawStarSparkle(c,sp.x-14*sc,sp.y-10*sc,(6+Math.sin(t*3)*2)*sc,.75,`rgb(${rgb})`); drawStarSparkle(c,sp.x+16*sc,sp.y+8*sc,(5+Math.cos(t*3.5)*2)*sc,.65,`rgb(${rgb})`);
+    }else if(sp.kind==='waves'){
+      const rgb=hexRgb(col,'120,225,255'); c.save(); c.translate(sp.x,sp.y); c.scale(sc,sc);
+      for(let w=-1;w<=1;w++){ const wy=w*7, wx=-22+Math.sin(t*2.4+w)*6; c.strokeStyle=`rgba(${rgb},${.45+.28*Math.sin(t*3+w)})`; c.lineWidth=2; c.beginPath(); c.moveTo(wx,wy); c.quadraticCurveTo(wx+14,wy-4,wx+28,wy); c.quadraticCurveTo(wx+36,wy+3,wx+44,wy); c.stroke(); }
+      drawStarSparkle(c,Math.sin(t*2)*12,-4,5+Math.sin(t*5)*2,.6,`rgb(${rgb})`); c.restore();
+    }else if(sp.kind==='hearth'||sp.kind==='lamp') drawFlameBead(c,sp.x,sp.y,t,hexRgb(col,'255,165,55'),0.92*sc);
+    else if(sp.kind==='dust'||sp.kind==='pollen'){
+      const rgb=hexRgb(col,'255,220,115'), rg=c.createRadialGradient(sp.x,sp.y,2*sc,sp.x,sp.y,26*sc); rg.addColorStop(0,`rgba(${rgb},.36)`); rg.addColorStop(1,'rgba(0,0,0,0)');
+      c.fillStyle=rg; c.beginPath(); c.arc(sp.x,sp.y,26*sc,0,Math.PI*2); c.fill();
+      for(let d=0;d<7;d++){ const ang=t*1.2+d*0.9, rad=(8+Math.sin(t*1.8+d)*10)*sc; c.fillStyle=`rgba(${rgb},${.45+.45*Math.sin(t*4+d)})`; c.beginPath(); c.arc(sp.x+Math.cos(ang)*rad,sp.y+Math.sin(ang*1.3)*rad*0.75,2.3*sc,0,Math.PI*2); c.fill(); }
+    }else if(sp.kind==='arch'){
+      const rgb=hexRgb(col,'255,212,110'), a=.42+.18*Math.sin(t*2.4), rg=c.createRadialGradient(sp.x,sp.y,4*sc,sp.x,sp.y,46*sc); rg.addColorStop(0,`rgba(${rgb},${a})`); rg.addColorStop(1,'rgba(0,0,0,0)');
+      c.fillStyle=rg; c.beginPath(); c.arc(sp.x,sp.y,46*sc,0,Math.PI*2); c.fill();
+      drawStarSparkle(c,sp.x-10*sc,sp.y,(8+Math.sin(t*4)*2.5)*sc,.85,`rgb(${rgb})`); drawStarSparkle(c,sp.x+10*sc,sp.y,(8+Math.cos(t*4)*2.5)*sc,.85,`rgb(${rgb})`);
+    }else{
+      const rgb=hexRgb(col,'255,236,130'), rg=c.createRadialGradient(sp.x,sp.y,2*sc,sp.x,sp.y,26*sc); rg.addColorStop(0,`rgba(${rgb},.58)`); rg.addColorStop(1,'rgba(0,0,0,0)');
+      c.fillStyle=rg; c.beginPath(); c.arc(sp.x,sp.y,26*sc,0,Math.PI*2); c.fill();
+      drawStarSparkle(c,sp.x,sp.y,(11+3.5*Math.sin(ph))*sc,.7+.3*Math.sin(ph),`rgb(${rgb})`);
+      drawStarSparkle(c,sp.x+Math.cos(t*1.6+idx)*11*sc,sp.y+Math.sin(t*1.6+idx)*11*sc,4.5*sc,.75,'#ffffff');
+    }
+  });
+  if(chapIdx===4 && placed.length>=6){ const cycle=(t*0.35)%1; if(cycle<0.32){ const p=cycle/0.32, sx=30+p*95, sy=26+p*36; c.save(); c.strokeStyle=`rgba(255,245,190,${(1-p)*0.8})`; c.lineWidth=1.8; c.beginPath(); c.moveTo(sx,sy); c.lineTo(sx-22,sy-8); c.stroke(); c.restore(); } }
+}
+
+function albumLoop(now=0){ if(!document.getElementById('album-modal').classList.contains('show'))return; drawAlbumCanvas(now*.001, now); albumRaf=requestAnimationFrame(albumLoop); }
+
+function drawAlbumCanvas(t, nowMs = performance.now()){
+  const ac=document.getElementById('album-canvas'), c=ac.getContext('2d'), W=450, H=300;
+  if (isAlbumPuzzleActive(albumChapterIdx)) {
+    drawAlbumPuzzleMode(c, t);
+    c.save(); c.setTransform(2,0,0,2,0,0);
+    for(let i=albumSparks.length-1;i>=0;i--){
+      const s=albumSparks[i];
+      if(s.type==='ring'){ s.r+=1.5; s.life-=.03; c.strokeStyle=s.col||'#ffeb8c'; c.globalAlpha=Math.max(0,s.life); c.lineWidth=2.6; c.beginPath(); c.arc(s.x,s.y,s.r,0,Math.PI*2); c.stroke(); c.globalAlpha=1; }
+      else{ s.x+=s.vx; s.y+=s.vy; s.life-=.028; c.fillStyle=s.col; c.globalAlpha=Math.max(0,s.life); c.beginPath(); c.arc(s.x,s.y,2.6,0,Math.PI*2); c.fill(); c.globalAlpha=1; }
+      if(s.life<=0)albumSparks.splice(i,1);
+    }
+    c.restore(); return;
+  }
+
+  c.save(); c.setTransform(2,0,0,2,0,0);
+  const chap=CHAPTERS[albumChapterIdx]; c.fillStyle=chap.secret?'#0e0912':'#140f0c'; c.fillRect(0,0,W,H);
+  const cl=getChapterLevels(albumChapterIdx).map(o=>o.i);
+  let polys;
+  if(albumChapterIdx===0) polys=[[[14,195],[170,195],[170,245],[306,245],[306,286],[14,286]],[[14,132],[306,132],[306,245],[170,245],[170,195],[14,195]],[[170,14],[335,14],[335,132],[170,132]],[[14,14],[170,14],[170,132],[14,132]],[[335,14],[436,14],[436,286],[306,286],[306,132],[335,132]]];
+  else if(albumChapterIdx===2) polys=[[[14,14],[178,14],[178,132],[14,132]],[[178,14],[292,14],[292,132],[178,132]],[[292,14],[436,14],[436,145],[292,138]],[[14,132],[265,138],[265,286],[14,286]],[[265,138],[436,145],[436,286],[265,286]]];
+  else if(albumChapterIdx===4) polys=[[[14,14],[114,14],[135,152],[14,114]],[[114,14],[246,14],[242,145],[135,152]],[[246,14],[436,14],[436,224],[276,195],[242,145]],[[14,114],[135,152],[242,145],[276,195],[268,286],[14,286]],[[276,195],[436,224],[436,286],[268,286]]];
+  else if(chap.secret) polys=[[[14,14],[170,14],[150,286],[14,286]],[[170,14],[300,14],[315,286],[150,286]],[[300,14],[436,14],[436,286],[315,286]]];
+  else if(cl.length===3) polys=[[[14,14],[190,14],[170,286],[14,286]],[[190,14],[436,14],[436,155],[180,148]],[[180,148],[436,155],[436,286],[170,286]]];
+  else polys=[[[14,14],[178,14],[178,132],[14,132]],[[178,14],[292,14],[292,132],[178,132]],[[292,14],[436,14],[436,145],[292,138]],[[14,132],[265,138],[265,286],[14,286]],[[265,138],[436,145],[436,286],[265,286]]];
+
+ const cfgGob = getGobelenConfigForChapter(albumChapterIdx);
+  const img=IMGS[albumChapterIdx], hasImg=img&&img.complete&&img.naturalWidth>0, allSolved=isChapterSolved(albumChapterIdx);
+  if(allSolved && cfgGob && stitchedChapters.has(albumChapterIdx)) {
+    drawStitchedGobelenBase(c, cfgGob, albumChapterIdx);
+  } else if(allSolved && hasImg) c.drawImage(img,0,0,W,H);
+     else {
+    polys.forEach((pts,li)=>{
+      const gi=cl[li]; if(gi===undefined||solvedLevels.has(gi))return;
+      traceTornPolygon(c,pts,3.5); c.fillStyle=chap.secret?'#1c1221':'#211914'; c.fill();
+      c.strokeStyle=chap.secret?'#6e4157':'#5c4837'; c.lineWidth=1.4; c.setLineDash([4,4]); c.stroke(); c.setLineDash([]);
+      const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length,cy=pts.reduce((s,p)=>s+p[1],0)/pts.length;
+      c.fillStyle='#9c8672'; c.font='10.5px sans-serif'; c.textAlign='center'; c.fillText(LEVELS[gi].name,cx,cy+4);
+    });
+    polys.forEach((pts,li)=>{
+      const gi=cl[li]; if(gi===undefined||!solvedLevels.has(gi))return;
+      c.save(); traceTornPolygon(c,pts,3.5); c.clip(); if(hasImg) c.drawImage(img,0,0,W,H); c.restore();
+      traceTornPolygon(c,pts,3.5); c.strokeStyle='rgba(240,205,130,.18)'; c.lineWidth=0.9; c.stroke();
+    });
+    if(hasImg && cl.some(gi=>solvedLevels.has(gi))){ c.save(); c.beginPath(); c.rect(0,0,W,H); c.rect(14,14,W-28,H-28); c.clip('evenodd'); c.drawImage(img,0,0,W,H); c.restore(); }
+  }
+
+  const placed=placedBeads[albumChapterIdx]||[], avail=getChapterAvailableBeads(albumChapterIdx);
+  const allBeadsDone = placed.length >= chap.beadsTotal;
+  drawBeadEffects(c, albumChapterIdx, placed, t, W, H);
+
+  getActiveBeadSpots(albumChapterIdx).forEach((sp,idx)=>{
+    const sc=sp.scale||1, k = sp.kind || 'star';
+    if(placed.includes(idx)){
+      // Если гобелен ещё НЕ украшен до конца — показываем аккуратную бусину.
+      // Как только ВСЕ вшиты — шарики растворяются в волшебство, оставляя живой эффект!
+      // Исключение: только звёздочкам оставляем деликатный сияющий центр.
+      if (!allBeadsDone || k === 'star') {
+        const col = sp.color || (k === 'star' ? '#ffe875' : '#70d6ff');
+        const rgb = hexRgb(col, '255,236,130');
+        const r = (allBeadsDone ? 3.4 : 4.8) * sc;
+        const g = c.createRadialGradient(sp.x - 1.2 * sc, sp.y - 1.2 * sc, 0.5, sp.x, sp.y, r);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.5, `rgb(${rgb})`);
+        g.addColorStop(1, `rgba(${rgb},0.85)`);
+        c.fillStyle = g;
+        c.beginPath(); c.arc(sp.x, sp.y, r, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.stroke();
+      }
+    }else if(avail>0){
+      const p=.65+.35*Math.sin(t*5+idx), r=(11.5+Math.sin(t*5+idx)*1.8)*sc, col=sp.color;
+      const ringCol = col ? `rgba(${hexRgb(col)},${p})` : chap.specialColor==='red' ? `rgba(255,75,110,${p})` : chap.specialColor==='yellow' ? `rgba(255,230,85,${p})` : chap.specialColor==='orange' ? `rgba(255,145,50,${p})` : chap.specialColor==='green' ? `rgba(80,255,165,${p})` : `rgba(255,218,95,${p})`;
+      c.strokeStyle='rgba(10,8,6,.88)'; c.lineWidth=4.8; c.beginPath(); c.arc(sp.x,sp.y,r,0,Math.PI*2); c.stroke();
+      c.strokeStyle=ringCol; c.lineWidth=2.5; c.setLineDash([4,3]); c.beginPath(); c.arc(sp.x,sp.y,r,0,Math.PI*2); c.stroke(); c.setLineDash([]);
+      drawStarSparkle(c,sp.x,sp.y,6*sc,p,ringCol);
+    }else{
+      c.strokeStyle='rgba(0,0,0,.6)'; c.lineWidth=2.8; c.beginPath(); c.arc(sp.x,sp.y,6*sc,0,Math.PI*2); c.stroke();
+      c.strokeStyle='rgba(255,255,255,.34)'; c.lineWidth=1.3; c.beginPath(); c.arc(sp.x,sp.y,6*sc,0,Math.PI*2); c.stroke();
+    }
+  });
+
+  if (tapestryWave) {
+    const p = (nowMs - tapestryWave.start) / tapestryWave.duration;
+    if (p >= 1) tapestryWave = null;
+    else {
+      const ease = 1 - Math.pow(1 - p, 2), fade = Math.sin(p * Math.PI), rgb = hexRgb(tapestryWave.col, '255,230,130'), rad = 14 + ease * 520;
+      const rg = c.createRadialGradient(tapestryWave.x0, tapestryWave.y0, Math.max(1, rad - 52), tapestryWave.x0, tapestryWave.y0, rad + 18);
+      rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(0.55, `rgba(${rgb}, ${0.42 * fade})`); rg.addColorStop(0.82, `rgba(255,250,210, ${0.55 * fade})`); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = rg; c.fillRect(0, 0, W, H);
+      const sweepX = -120 + p * (W + 260), lg = c.createLinearGradient(sweepX - 75, 0, sweepX + 75, H * 0.45);
+      lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, `rgba(255,248,200, ${0.38 * fade})`); lg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = lg; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 + p * 1.4, sx = tapestryWave.x0 + Math.cos(ang) * rad * 0.72, sy = tapestryWave.y0 + Math.sin(ang) * rad * 0.72;
+        if (sx > 10 && sx < W - 10 && sy > 10 && sy < H - 10) drawStarSparkle(c, sx, sy, 8 * fade, fade * 0.9, '#fff9d6');
+      }
+    }
+  }
+
+  if(isEndingReady(albumChapterIdx)){
+    const ap=getAnchorSpot(chap), pulse=0.55+0.45*Math.sin(t*6.5), rr=22+Math.sin(t*6.5)*4, ag=c.createRadialGradient(ap.x,ap.y,2,ap.x,ap.y,34);
+    ag.addColorStop(0,`rgba(255,220,105,${0.65*pulse})`); ag.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=ag; c.beginPath(); c.arc(ap.x,ap.y,34,0,Math.PI*2); c.fill();
+    c.strokeStyle=`rgba(255,232,125,${pulse})`; c.lineWidth=2.6; c.setLineDash([5,4]); c.beginPath(); c.arc(ap.x,ap.y,rr,0,Math.PI*2); c.stroke(); c.setLineDash([]);
+    c.fillStyle='#fff6cf'; c.font='bold 18px sans-serif'; c.textAlign='center'; c.fillText('⚓',ap.x,ap.y+6);
+  }
+  for(let i=albumSparks.length-1;i>=0;i--){
+    const s=albumSparks[i];
+    if(s.type==='ring'){ s.r+=1.5; s.life-=.03; c.strokeStyle=s.col||'#ffeb8c'; c.globalAlpha=Math.max(0,s.life); c.lineWidth=2.6; c.beginPath(); c.arc(s.x,s.y,s.r,0,Math.PI*2); c.stroke(); c.globalAlpha=1; }
+    else{ s.x+=s.vx; s.y+=s.vy; s.life-=.028; c.fillStyle=s.col; c.globalAlpha=Math.max(0,s.life); c.beginPath(); c.arc(s.x,s.y,2.6,0,Math.PI*2); c.fill(); c.globalAlpha=1; }
+    if(s.life<=0)albumSparks.splice(i,1);
+  }
+  c.restore();
+}
+
+window.addEventListener('pointerup', e => {
+  if (!gpDragFromTray) return;
+  document.getElementById('drag-ghost').style.display = 'none';
+  const ac = document.getElementById('album-canvas'), r = ac.getBoundingClientRect();
+  if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && isAlbumPuzzleActive()) {
+    const x = Math.max(60, Math.min(840, (e.clientX - r.left) * (900 / r.width)));
+    const y = Math.max(60, Math.min(540, (e.clientY - r.top) * (600 / r.height)));
+    const p = gpPieceById(gpDragFromTray);
+    if (p) {
+      p.placed = true; p.targetX = x; p.targetY = y; p.curX = x; p.curY = y;
+      const unlockedNow = gobelenPuzzle.seams.filter(gpSeamUnlocked).length;
+      if (unlockedNow > 0) { playTone(720, .09, 'sine', .06, 940); showToast('✦ Края совпали — проведи по золотой иголке!'); }
+      else playTone(460, .07, 'sine', .05, 580);
+      saveGobelenPuzzleWork(); renderAlbumUI();
+    }
+  }
+  gpDragFromTray = null;
+});
+
+const albumCanEl = document.getElementById('album-canvas');
+albumCanEl.addEventListener('pointerdown', e => {
+  if (!isAlbumPuzzleActive() || !gobelenPuzzle || gobelenPuzzle.settling) return;
+  albumCanEl.setPointerCapture(e.pointerId);
+  const r = albumCanEl.getBoundingClientRect(), x = (e.clientX - r.left) * (900 / r.width), y = (e.clientY - r.top) * (600 / r.height);
+  let bestS = null, bestD = 46;
+  for (const s of gobelenPuzzle.seams) {
+    if (!gpSeamUnlocked(s)) continue;
+    const { dist } = gpProjectPoly(gpEffectivePts(s), x, y);
+    if (dist < bestD) { bestD = dist; bestS = s; }
+  }
+  if (bestS) {
+    gpActiveSeam = bestS; const { proj } = gpProjectPoly(gpEffectivePts(bestS), x, y);
+    gpSewCur = proj; gpSewA = proj; gpSewB = proj; gpLastTick = Math.floor(proj * 8);
+    playTone(460, .04, 'triangle', .05); return;
+  }
+  for (let i = gobelenPuzzle.pieces.length - 1; i >= 0; i--) {
+    const p = gobelenPuzzle.pieces[i];
+    if (!p.placed) continue;
+    if (x >= p.curX - p.solved.w / 2 && x <= p.curX + p.solved.w / 2 && y >= p.curY - p.solved.h / 2 && y <= p.curY + p.solved.h / 2) {
+      gpDragGroup = gpGetGroup(p);
+      gpDragStart = { x, y };
+      gpDragOrig = gpDragGroup.map(q => ({ q, tx: q.targetX, ty: q.targetY }));
+      gpLastAlignedCnt = gobelenPuzzle.seams.filter(gpSeamUnlocked).length;
+      return;
+    }
+  }
+});
+
+albumCanEl.addEventListener('pointermove', e => {
+  if (!isAlbumPuzzleActive() || !gobelenPuzzle || gobelenPuzzle.settling) return;
+  const r = albumCanEl.getBoundingClientRect(), x = (e.clientX - r.left) * (900 / r.width), y = (e.clientY - r.top) * (600 / r.height);
+  if (gpActiveSeam) {
+    const { proj } = gpProjectPoly(gpEffectivePts(gpActiveSeam), x, y);
+    gpSewCur = proj; gpSewA = Math.min(gpSewA, proj); gpSewB = Math.max(gpSewB, proj);
+    const tick = Math.floor(proj * 8);
+    if (tick !== gpLastTick) { gpLastTick = tick; playTone(540 + tick * 28, .03, 'triangle', .05); }
+    if (gpSewB - gpSewA >= 0.50) { const fin = gpActiveSeam; gpActiveSeam = null; completeGobelenSeam(fin); }
+    return;
+  }
+  if (gpDragGroup && gpDragOrig) {
+    let dx = x - gpDragStart.x, dy = y - gpDragStart.y;
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    gpDragOrig.forEach(o => {
+      minX = Math.min(minX, o.tx + dx - o.q.solved.w / 2); maxX = Math.max(maxX, o.tx + dx + o.q.solved.w / 2);
+      minY = Math.min(minY, o.ty + dy - o.q.solved.h / 2); maxY = Math.max(maxY, o.ty + dy + o.q.solved.h / 2);
+    });
+    if (minX < -20) dx += (-20 - minX);
+    if (maxX > 920) dx -= (maxX - 920);
+    if (minY < -20) dy += (-20 - minY);
+    if (maxY > 620) dy -= (maxY - 620);
+
+    gpDragOrig.forEach(o => {
+      o.q.targetX = o.tx + dx; o.q.targetY = o.ty + dy;
+      o.q.curX = o.q.targetX; o.q.curY = o.q.targetY;
+    });
+    const alignedCnt = gobelenPuzzle.seams.filter(gpSeamUnlocked).length;
+    if (alignedCnt > gpLastAlignedCnt) playTone(720, .05, 'sine', .04, 920);
+    gpLastAlignedCnt = alignedCnt;
+  }
+});
+
+function finishAlbumDrag() {
+  if (!isAlbumPuzzleActive() || !gobelenPuzzle) return;
+  if (gpActiveSeam) {
+    const s = gpActiveSeam, span = gpSewB - gpSewA; gpActiveSeam = null;
+    if (span >= 0.35) completeGobelenSeam(s); else showToast('🪡 Проведи иголкой вдоль всего шва!');
+  }
+  if (gpDragGroup) {
+    const unlockedNow = gobelenPuzzle.seams.filter(gpSeamUnlocked).length;
+    if (unlockedNow > gpLastAlignedCnt) showToast('✦ Края совпали — можно сшивать!');
+    gpDragGroup = null; gpDragStart = null; gpDragOrig = null;
+    saveGobelenPuzzleWork(); renderAlbumUI();
+  }
+}
+albumCanEl.addEventListener('pointerup', finishAlbumDrag);
+albumCanEl.addEventListener('pointercancel', finishAlbumDrag);
+
+albumCanEl.addEventListener('click',(e)=>{
+  if (isAlbumPuzzleActive()) return;
+  const ac=e.target,rect=ac.getBoundingClientRect(), mx=(e.clientX-rect.left)*(450/rect.width), my=(e.clientY-rect.top)*(300/rect.height);
+  const chap=CHAPTERS[albumChapterIdx], placed=placedBeads[albumChapterIdx]||[];
+  if(isEndingReady(albumChapterIdx)){ const ap=getAnchorSpot(chap); if(Math.hypot(mx-ap.x,my-ap.y)<34){ triggerReturnToAttic(); return; } }
+  if(chap.beadsTotal===0)return;
+  if(getChapterAvailableBeads(albumChapterIdx)<=0){ showToast("Нет свободного бисера в этой главе — собери ✦ на уровнях!"); return; }
+  const spots=getActiveBeadSpots(albumChapterIdx);
+for(let idx=0;idx<spots.length;idx++){ if(placed.includes(idx))continue; if(Math.hypot(mx-spots[idx].x,my-spots[idx].y)<28){ placeBeadAtSpot(idx); return; } }
+});
+let tsx=0,tsy=0,tst=0;
+
+function getGridFromClient(cx,cy){ const r=canvas.getBoundingClientRect(); return{gx:Math.floor(((cx-r.left)*(canvas.width/r.width))/TILE),gy:Math.floor(((cy-r.top)*(canvas.height/r.height))/TILE)}; }
+function handleCanvasTap(cx,cy){
+  if(animating||state.mending||state.won)return;
+  const{gx,gy}=getGridFromClient(cx,cy),px=state.player.x,py=state.player.y,dx=gx-px,dy=gy-py;
+  if(state.thread){
+    const sp=state.thread.path[0];
+    if(gx===sp.x&&gy===sp.y){ history.push(cloneState(state)); state.thread=null; playTone(300,.07,'sine',.04,200); showToast("Нить отвязана"); updateUI(); return; }
+  }
+  if(dx===0&&dy===0){doAction();return;}
+  if(state.thread&&(dx===0||dy===0)){
+    const pdx=state.player.dx,pdy=state.player.dy; state.player.dx=Math.sign(dx); state.player.dy=Math.sign(dy);
+    const t=findCastTarget(); if(t&&t.x===gx&&t.y===gy){doAction();return;} state.player.dx=pdx; state.player.dy=pdy;
+  }
+  if(state.thread&&state.thread.path.length>1){
+    const backIdx=state.thread.path.findIndex(pt=>pt.x===gx&&pt.y===gy);
+    if(backIdx>0&&backIdx<state.thread.path.length-1){
+      history.push(cloneState(state)); state.thread.path=state.thread.path.slice(0,backIdx+1);
+      state.player.x=gx; state.player.y=gy; playTone(360,.05,'sine',.04); updateUI(); return;
+    }
+  }
+  const path=findPathTo(gx,gy); if(path&&path.length>0){walkQueue=path;stepWalkQueue();return;}
+  if(Math.abs(dx)>Math.abs(dy)){state.player.dx=Math.sign(dx);state.player.dy=0;}else if(dy!==0){state.player.dx=0;state.player.dy=Math.sign(dy);}
+  updateUI();
+}
+canvas.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;tsx=e.touches[0].clientX;tsy=e.touches[0].clientY;tst=Date.now();},{passive:true});
+canvas.addEventListener('touchend',e=>{
+  if(e.changedTouches.length!==1)return;
+  const ex=e.changedTouches[0].clientX,ey=e.changedTouches[0].clientY,dx=ex-tsx,dy=ey-tsy;
+  if(Math.hypot(dx,dy)>26){if(Math.abs(dx)>Math.abs(dy))tryMove(Math.sign(dx),0);else tryMove(0,Math.sign(dy));}
+  else if(Date.now()-tst<350)handleCanvasTap(ex,ey);
+  e.preventDefault();
+});
+canvas.addEventListener('mousedown',e=>{if(e.button===0)handleCanvasTap(e.clientX,e.clientY);});
+
+function updateHeaderCounts(){
+  document.getElementById('album-count').textContent=`${solvedLevels.size}/${LEVELS.length}`;
+  const chap=CHAPTERS[currentChapterIdx];
+  document.getElementById('beads-text').textContent=`${getChapterBeadsCollected(currentChapterIdx)}/${chap.beadsTotal}`;
+}
+function updateUI(){
+  const used=state.thread?state.thread.path.length-1:0;
+  document.getElementById('spool-text').textContent=`${used}/${state.spoolMax}`;
+  let l='Стежок';
+  if(!state.thread) l='Привязать';
+  else if(findCastTarget()){const p=getPreviewPull();l=(p&&p.isBridge)?'Мостик!':'Сшить!';}
+  else if(getCellInfo(state.player.x,state.player.y).ch==='B'&&state.thread.path.length>1){const p=getPreviewPull();l=(p&&p.isBridge)?'Мостик!':'Затянуть!';}
+  document.querySelectorAll('.st-lbl').forEach(el=>el.textContent=l);
+  updateHeaderCounts(); updateChestButtonsUI(); syncMuteUI();
+}
+function renderChapters(){
+  const bar=document.getElementById('chapters-bar'); bar.innerHTML='';
+  CHAPTERS.forEach((ch,ci)=>{
+    const done=isChapterSolved(ci), locked=!isChapterUnlocked(ci), btn=document.createElement('button');
+    btn.className='chap-btn'+(ci===currentChapterIdx?' active':'')+(ch.secret?' secret':'')+(locked?' locked':'')+(done?' done':'');
+    btn.textContent=locked?`🔒 ${ch.title}`:ch.title;
+    btn.onclick=()=>selectChapter(ci); bar.appendChild(btn);
+  });
+}
+function renderTabs(){
+  const chap = CHAPTERS[currentChapterIdx];
+  document.getElementById('left-chap-title').textContent = chap.title;
+  document.getElementById('left-chap-sub').textContent = chap.secret ? 'Тайные нити прошлого' : 'Нити ведут дальше';
+
+  const box=document.getElementById('level-tabs'); box.innerHTML='';
+  LEVELS.forEach((lvl,idx)=>{
+    if(lvl.chapter!==currentChapterIdx)return;
+    const maxB=countLevelBeadsMax(lvl), gotB=levelBeads[idx]||0, isSpec=CHAPTERS[lvl.chapter].secret, unlocked=isLevelUnlocked(idx), btn=document.createElement('button');
+    btn.className='level-tab'+(idx===currentLevelIdx?' active':'')+(unlocked?'':' locked');
+    const code = lvl.name.split(' ')[0];
+    const beadHtml = maxB>0 ? `<span class="bead-mini${isSpec?' spec':''}">✦${gotB}/${maxB}</span>` : '';
+    const checkHtml = solvedLevels.has(idx) ? `<span class="chk-done">✓</span>` : '';
+    btn.innerHTML = `<span class="lvl-left">${!unlocked?'🔒 ':''}${idx===currentLevelIdx?'▶ ':''}${code}</span><span class="lvl-right">${beadHtml}${checkHtml}</span>`;
+    btn.title = unlocked ? lvl.name : `${lvl.name} (сначала пройди предыдущий)`;
+    btn.onclick = () => loadLevel(idx);
+    box.appendChild(btn);
+  });
+}
+
+window.addEventListener('keydown',(e)=>{
+  const k=e.key.toLowerCase();
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+  if(document.getElementById('menu-modal').classList.contains('show')){ if(k==='escape') closeMenu(); return; }
+  if(document.getElementById('tutorial-modal').classList.contains('show')){ if(k==='escape') closeTutorial(); return; }
+  if(document.getElementById('play-screen').classList.contains('show')){ if(k===' '||k==='enter') startFromPlayScreen(); return; }
+  if(isPaperReaderOpen()){
+    if(k==='arrowup') scrollNoteBy(-120); else if(k==='arrowdown') scrollNoteBy(120);
+    else if(k==='arrowleft') stepNotePage(-1); else if(k==='arrowright') stepNotePage(1);
+    else if(k===' '||k==='enter'||k==='escape') closePaperReader();
+    return;
+  }
+  if(document.getElementById('album-modal').classList.contains('show')){ if(k===' '||k==='enter'||k==='escape') closeAlbum(); return; }
+  if(k==='arrowup'||k==='w'||k==='ц')tryMove(0,-1);
+  else if(k==='arrowdown'||k==='s'||k==='ы')tryMove(0,1);
+  else if(k==='arrowleft'||k==='a'||k==='ф')tryMove(-1,0);
+  else if(k==='arrowright'||k==='d'||k==='в')tryMove(1,0);
+  else if(k===' '||k==='enter'){ if(document.getElementById('intro-modal').classList.contains('show'))closeIntro(); else if(state.won) nextLevel(); else doAction(); }
+  else if(k==='z'||k==='я')undo(); else if(k==='r'||k==='к')restartLevel(); else if(k==='h'||k==='р')toggleHint();
+});
+
+loadProgress();
+updateChestButtonsUI();
+loadLevel(0);
+updateStoryMusic(true);
+updateAudioPill();
+playRaf = requestAnimationFrame(drawPlayScreen);
+requestAnimationFrame(renderFrame);
+</script>
+</body>
+</html>
