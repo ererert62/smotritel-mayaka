@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Смотритель Маяка — Штопальщик</title>
   <style>
     :root {
@@ -707,17 +707,43 @@ function handleFullResetFromMenu(btn){
 }
 function exitGame(){
   closeMenu();
+  try { saveProgress(); } catch {}
   try {
-    if (window.Capacitor?.Plugins?.App?.exitApp) { window.Capacitor.Plugins.App.exitApp(); return; }
-    if (navigator.app?.exitApp) { navigator.app.exitApp(); return; }
+    storyMusicActive = false;
+    updateStoryMusic(false, true);
+    if (AUDIO_STORY) AUDIO_STORY.pause();
   } catch {}
-  document.getElementById('play-screen').classList.add('show');
-  if (!playRaf) playRaf = requestAnimationFrame(drawPlayScreen);
-  showToast('Возврат на главный экран');
-}
 
+  showToast('Сохранение и выход...');
+
+  setTimeout(() => {
+    try {
+      if (window.desktopAPI?.exitApp) { window.desktopAPI.exitApp(); return; }
+      if (window.AndroidHost?.exitGame) { window.AndroidHost.exitGame(); return; }
+      if (window.Capacitor?.Plugins?.App?.exitApp) { window.Capacitor.Plugins.App.exitApp(); return; }
+      if (navigator.app?.exitApp) { navigator.app.exitApp(); return; }
+    } catch {}
+
+    try {
+      if (navigator.userAgent.includes('Electron')) { window.close(); return; }
+    } catch {}
+
+    // На сайте GitHub Pages (/play/) возвращаем игрока на главную страницу презентации
+    if (window.location.pathname.includes('/play/')) {
+      window.location.href = '../index.html';
+      return;
+    }
+
+    try { window.close(); } catch {}
+    document.getElementById('play-screen').classList.add('show');
+    if (!playRaf) playRaf = requestAnimationFrame(drawPlayScreen);
+    showToast('Прогресс сохранён!');
+  }, 120);
+}
 const TILE=46, fabricPatterns={};
 function makePattern(fn){ const s=48,off=document.createElement('canvas'); off.width=s; off.height=s; fn(off.getContext('2d'),s); return off; }
+
+
 function buildFabricPatterns(){
   fabricPatterns.weave=makePattern((c,s)=>{ for(let i=0;i<s;i+=4){ c.fillStyle=i%8===0?'rgba(255,245,225,.05)':'rgba(15,10,5,.08)'; c.fillRect(i,0,2,s); c.fillRect(0,i,s,2); } });
   fabricPatterns.linen=makePattern((c,s)=>{ c.fillStyle='#3b2d22'; c.fillRect(0,0,s,s); });

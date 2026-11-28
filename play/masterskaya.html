@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Мастерская Выкроек — Забытые Наряды</title>
   <style>
     :root {
@@ -467,16 +467,37 @@ document.addEventListener('click', (e) => {
 });
 
 function openMenu() { syncMuteUI(); document.getElementById('menu-modal').classList.add('show'); }
-function closeMenu() { document.getElementById('menu-modal').classList.remove('show'); }
-function exitApp() {
+function closeMenu() { document.getElementById('menu-modal').classList.remove('show'); }function exitApp() {
   closeMenu();
+  try { saveDress(); } catch {}
   try {
-    if (window.Capacitor?.Plugins?.App?.exitApp) { window.Capacitor.Plugins.App.exitApp(); return; }
-    if (navigator.app?.exitApp) { navigator.app.exitApp(); return; }
+    if (typeof AUDIO_MASTER !== 'undefined' && AUDIO_MASTER) AUDIO_MASTER.pause();
   } catch {}
-  window.location.href = 'index.html';
-}
 
+  showToast('Сохранение и выход...');
+
+  setTimeout(() => {
+    try {
+      if (window.desktopAPI?.exitApp) { window.desktopAPI.exitApp(); return; }
+      if (window.AndroidHost?.exitGame) { window.AndroidHost.exitGame(); return; }
+      if (window.Capacitor?.Plugins?.App?.exitApp) { window.Capacitor.Plugins.App.exitApp(); return; }
+      if (navigator.app?.exitApp) { navigator.app.exitApp(); return; }
+    } catch {}
+
+    try {
+      if (navigator.userAgent.includes('Electron')) { window.close(); return; }
+    } catch {}
+
+    // На сайте GitHub Pages (/play/) возвращаем на главную страницу сайта
+    if (window.location.pathname.includes('/play/')) {
+      window.location.href = '../index.html';
+      return;
+    }
+
+    try { window.close(); } catch {}
+    window.location.href = 'index.html';
+  }, 120);
+}
 const BEAD_PALETTE = [
   { id:'gold', name:'Золото', color:'#ffe875', rim:'#b88318' },
   { id:'ruby', name:'Рубин', color:'#ff4d6d', rim:'#8c0020' },
