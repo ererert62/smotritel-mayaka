@@ -1,0 +1,93 @@
+{
+  "canvas": { "width": 1813, "height": 1272 },
+  "layers": [
+    {
+      "name": "лев низ уг",
+      "file": "лев_низ_уг.png",
+      "x": 91,
+      "y": 667,
+      "width": 703,
+      "height": 513,
+      "centerX": 442.5,
+      "centerY": 923.5,
+      "zIndex": 0
+    },
+    {
+      "name": "лев сер",
+      "file": "лев_сер.png",
+      "x": 91,
+      "y": 377,
+      "width": 487,
+      "height": 515,
+      "centerX": 334.5,
+      "centerY": 634.5,
+      "zIndex": 1
+    },
+    {
+      "name": "дим",
+      "file": "дим.png",
+      "x": 309,
+      "y": 377,
+      "width": 752,
+      "height": 737,
+      "centerX": 685,
+      "centerY": 745.5,
+      "zIndex": 2
+    },
+    {
+      "name": "низ сер",
+      "file": "низ_сер.png",
+      "x": 598,
+      "y": 427,
+      "width": 706,
+      "height": 777,
+      "centerX": 951,
+      "centerY": 815.5,
+      "zIndex": 3
+    },
+    {
+      "name": "прав низ уг",
+      "file": "прав_низ_уг.png",
+      "x": 888,
+      "y": 781,
+      "width": 746,
+      "height": 411,
+      "centerX": 1261,
+      "centerY": 986.5,
+      "zIndex": 4
+    },
+    {
+      "name": "прав сер",
+      "file": "прав_сер.png",
+      "x": 1153,
+      "y": 472,
+      "width": 481,
+      "height": 471,
+      "centerX": 1393.5,
+      "centerY": 707.5,
+      "zIndex": 5
+    },
+    {
+      "name": "прав уг верх",
+      "file": "прав_уг_верх.png",
+      "x": 91,
+      "y": 151,
+      "width": 1076,
+      "height": 397,
+      "centerX": 629,
+      "centerY": 349.5,
+      "zIndex": 6
+    },
+    {
+      "name": "лев уг верх",
+      "file": "лев_уг_верх.png",
+      "x": 849,
+      "y": 151,
+      "width": 785,
+      "height": 595,
+      "centerX": 1241.5,
+      "centerY": 448.5,
+      "zIndex": 7
+    }
+  ]
+}
