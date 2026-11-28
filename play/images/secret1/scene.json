@@ -1,0 +1,104 @@
+{
+  "canvas": { "width": 1692, "height": 1162 },
+  "layers": [
+    {
+      "name": "центр дим",
+      "file": "центр_дим.png",
+      "x": 350,
+      "y": 359,
+      "width": 714,
+      "height": 615,
+      "centerX": 707,
+      "centerY": 666.5,
+      "zIndex": 0
+    },
+    {
+      "name": "верх середина",
+      "file": "верх_середина.png",
+      "x": 489,
+      "y": 0,
+      "width": 568,
+      "height": 386,
+      "centerX": 773,
+      "centerY": 193,
+      "zIndex": 1
+    },
+    {
+      "name": "левый угол маяк",
+      "file": "левый_угол_маяк.png",
+      "x": 0,
+      "y": 0,
+      "width": 492,
+      "height": 506,
+      "centerX": 246,
+      "centerY": 253,
+      "zIndex": 2
+    },
+    {
+      "name": "левый середина",
+      "file": "левый_середина.png",
+      "x": 16,
+      "y": 495,
+      "width": 356,
+      "height": 351,
+      "centerX": 194,
+      "centerY": 670.5,
+      "zIndex": 3
+    },
+    {
+      "name": "левый низ угол",
+      "file": "левый_низ_угол.png",
+      "x": 0,
+      "y": 852,
+      "width": 716,
+      "height": 310,
+      "centerX": 358,
+      "centerY": 1007,
+      "zIndex": 4
+    },
+    {
+      "name": "низ середина",
+      "file": "низ_середина.png",
+      "x": 717,
+      "y": 791,
+      "width": 547,
+      "height": 371,
+      "centerX": 990.5,
+      "centerY": 976.5,
+      "zIndex": 5
+    },
+    {
+      "name": "правый низ угол",
+      "file": "правый_низ_угол.png",
+      "x": 1229,
+      "y": 814,
+      "width": 462,
+      "height": 348,
+      "centerX": 1460,
+      "centerY": 988,
+      "zIndex": 6
+    },
+    {
+      "name": "правый кораблик",
+      "file": "правый_кораблик.png",
+      "x": 1051,
+      "y": 362,
+      "width": 641,
+      "height": 482,
+      "centerX": 1371.5,
+      "centerY": 603,
+      "zIndex": 7
+    },
+    {
+      "name": "правый верх угол",
+      "file": "правый_верх_угол.png",
+      "x": 971,
+      "y": 0,
+      "width": 721,
+      "height": 369,
+      "centerX": 1331.5,
+      "centerY": 184.5,
+      "zIndex": 8
+    }
+  ]
+}

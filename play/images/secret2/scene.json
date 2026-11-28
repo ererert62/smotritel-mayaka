@@ -1,0 +1,82 @@
+{
+  "canvas": { "width": 1916, "height": 1332 },
+  "layers": [
+    {
+      "name": "левый угол верх",
+      "file": "левый_угол_верх.png",
+      "x": 219,
+      "y": 59,
+      "width": 388,
+      "height": 634,
+      "centerX": 413,
+      "centerY": 376,
+      "zIndex": 0
+    },
+    {
+      "name": "дим центр",
+      "file": "дим_центр.png",
+      "x": 470,
+      "y": 63,
+      "width": 654,
+      "height": 702,
+      "centerX": 797,
+      "centerY": 414,
+      "zIndex": 1
+    },
+    {
+      "name": "левый угол низ",
+      "file": "левый_угол_низ.png",
+      "x": 219,
+      "y": 579,
+      "width": 864,
+      "height": 498,
+      "centerX": 651,
+      "centerY": 828,
+      "zIndex": 2
+    },
+    {
+      "name": "правый угол низ",
+      "file": "правый_угол_низ.png",
+      "x": 979,
+      "y": 700,
+      "width": 833,
+      "height": 377,
+      "centerX": 1395.5,
+      "centerY": 888.5,
+      "zIndex": 3
+    },
+    {
+      "name": "правая середина",
+      "file": "правая_середина.png",
+      "x": 873,
+      "y": 449,
+      "width": 924,
+      "height": 460,
+      "centerX": 1335,
+      "centerY": 679,
+      "zIndex": 4
+    },
+    {
+      "name": "ветх правый угол",
+      "file": "ветх_правый_угол.png",
+      "x": 1338,
+      "y": 59,
+      "width": 459,
+      "height": 620,
+      "centerX": 1567.5,
+      "centerY": 369,
+      "zIndex": 5
+    },
+    {
+      "name": "верх сетедина",
+      "file": "верх_сетедина.png",
+      "x": 960,
+      "y": 59,
+      "width": 607,
+      "height": 493,
+      "centerX": 1263.5,
+      "centerY": 305.5,
+      "zIndex": 6
+    }
+  ]
+}
