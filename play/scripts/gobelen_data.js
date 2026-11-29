@@ -5996,7 +5996,7 @@ window.GOBELEN_DATA = {
           "zone": {
             "x": 276,
             "y": 363,
-            "r": 58
+            "r": 56
           },
           "clipPoly": [
             [
@@ -6171,8 +6171,8 @@ window.GOBELEN_DATA = {
           "file": "лев_сер.png",
           "isAnchor": false,
           "solved": {
-            "x": 161,
-            "y": 197,
+            "x": 160,
+            "y": 191,
             "w": 292,
             "h": 292
           },
@@ -6814,7 +6814,7 @@ window.GOBELEN_DATA = {
           "file": "огонек.png",
           "isAnchor": false,
           "solved": {
-            "x": 455,
+            "x": 458,
             "y": 247,
             "w": 511,
             "h": 298
@@ -7345,7 +7345,7 @@ window.GOBELEN_DATA = {
           "id": "s_3814",
           "label": "Шов 10",
           "a": "p_1",
-          "b": "p_2",
+          "b": "p_8",
           "pts": [
             [
               466,
@@ -7960,7 +7960,7 @@ window.GOBELEN_DATA = {
           "isAnchor": false,
           "solved": {
             "x": 720,
-            "y": 349,
+            "y": 347,
             "w": 249,
             "h": 232
           },
@@ -8054,12 +8054,12 @@ window.GOBELEN_DATA = {
         },
         {
           "id": "p_7",
-          "name": "прав уг верх",
+          "name": "левый уг верх",
           "file": "прав_уг_верх.png",
           "isAnchor": false,
           "solved": {
-            "x": 329,
-            "y": 169,
+            "x": 331,
+            "y": 170,
             "w": 556,
             "h": 196
           },
@@ -8201,7 +8201,7 @@ window.GOBELEN_DATA = {
         },
         {
           "id": "p_8",
-          "name": "лев уг верх",
+          "name": "правый уг верх",
           "file": "лев_уг_верх.png",
           "isAnchor": false,
           "solved": {
@@ -8393,7 +8393,7 @@ window.GOBELEN_DATA = {
         {
           "id": "s_4874",
           "label": "Шов 3",
-          "a": "p_8",
+          "a": "p_7",
           "b": "p_2",
           "pts": [
             [
@@ -8451,8 +8451,8 @@ window.GOBELEN_DATA = {
         {
           "id": "s_0008",
           "label": "Шов 4",
-          "a": "p_8",
-          "b": "p_7",
+          "a": "p_7",
+          "b": "p_8",
           "pts": [
             [
               506,
@@ -8497,7 +8497,7 @@ window.GOBELEN_DATA = {
         {
           "id": "s_4388",
           "label": "Шов 5",
-          "a": "p_7",
+          "a": "p_8",
           "b": "p_6",
           "pts": [
             [
@@ -8881,7 +8881,7 @@ window.GOBELEN_DATA = {
           "zone": {
             "x": 187,
             "y": 202,
-            "r": 58
+            "r": 57
           },
           "clipPoly": [
             [
@@ -9912,28 +9912,28 @@ window.GOBELEN_DATA = {
           "b": "p_3",
           "pts": [
             [
-              245,
-              157
+              257,
+              158
             ],
             [
-              233,
-              223
+              246,
+              215
             ],
             [
               252,
               239
             ],
             [
-              251,
-              257
+              261,
+              266
             ],
             [
               252,
               277
             ],
             [
-              233,
-              299
+              243,
+              306
             ],
             [
               248,
@@ -9946,8 +9946,8 @@ window.GOBELEN_DATA = {
           ],
           "color": "#ffd166",
           "requires": [],
-          "x1": 245,
-          "y1": 157,
+          "x1": 257,
+          "y1": 158,
           "x2": 249,
           "y2": 369
         },

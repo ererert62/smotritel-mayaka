@@ -9,6 +9,44 @@
   const MAX_FONT_SCALE = 1.65;
   const FONT_STEP = 0.1;
 
+  const DEFAULT_STORY_NOTES = {
+    atticIntro: {
+      title: '📜 Чердак маяка — Найденная записка',
+      text: '«На чердаке дедушкиного маяка ты обнаружила старый сундук, а внутри — отдельные части гобеленов...»\n«Но почему они разорваны? Может, сложив и сшив их, я смогу узнать их историю?»'
+    },
+    atticEnding: {
+      title: '📜 Чердак маяка — После гобеленов',
+      text: '«Жаль, но история на гобеленах не дала нам ответов на всё, что произошло здесь...»\n«Надо посмотреть — может, что-то найдётся на чердаке ещё?»'
+    }
+  };
+
+  const DEFAULT_DRESS_TEXTS = {
+    dress1: {
+      noteTitle: '📜 Старая записка в выкройке...',
+      noteShelf: '«Холодными зимними вечерами мне нравилось шить что-то необычное. Когда за окном гуляла метель, я достала из старого шкафа заветные лекала и начала кроить новое платье...»',
+      noteCut: '«Шесть выкроек легли на льняную ткань. Её грубое плетение пахло травами и солнцем — будто лето само попросилось в этот зимний вечер...»',
+      noteSew: '«Стежок за стежком рукава, манжеты и широкая юбка соединились воедино. Но наряду ещё не хватало яркой души — красных нитей и узоров...»',
+      noteEmb: '«Воротник, алые цветы на рукавах и плетёный пояс завершили работу. Это платье я сошью к самой важной встрече — чтобы даже в лютую стужу оно согревало сердце.»',
+      decorNoteTitle: '🌹 Отдельная записка в шкатулке...',
+      decorNote1: '«Среди прочих тканей нашлась красивая роза ручной работы и старинная брошь — их я тоже пришью. Куда же их лучше пришить?»',
+      decorNote2: '«А если добавить россыпь разноцветного блестящего бисера — каждый стежок заиграет на свету, как утренний иней...»',
+      decorNoteHint: 'Перетащи розу, брошь или бисер на платье и нажми «🪡 Вшить бисер» / «Пришить». Чтобы переделать, выбери элемент и нажми 🗑!',
+      storyShelf: 'Нажми на мигающее лекало платья!',
+      storyBlueprint: 'Изучи чертёж и нажми «✂ Раскроить»!',
+      storyDecor: 'Перетащи бисер, розу и брошь на платье, затем утверди наряд!',
+      storyConfirmed: 'Наряд утверждён! Нажми «📦 Вернуться к полке →»!'
+    },
+    dress2: {
+      title: 'Наряд II (соседнее лекало)',
+      blueprintImg: 'images/чертёж2.png',
+      storyShelf: 'На полке замигало соседнее лекало! Нажми на него.',
+      shelfPullText: 'Соседнее лекало выскользнуло из-под ножниц и ленты...',
+      noteTitle: '📜 Записка в соседнем лекале...',
+      noteIntro: '«За выкройкой платья пряталось ещё одно старинное лекало — соседнее. Его мягкие линии обещали совершенно новый наряд...»',
+      blueprintDesc: 'Чертёж второго наряда открыт. Когда выкройки и детали будут добавлены, отсюда начнётся его раскрой!'
+    }
+  };
+
   let backdrop = null;
   let animRaf = null;
   let isOpenFlag = false;
@@ -30,6 +68,17 @@
   function seededRand(seed) {
     const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
+  }
+
+  function textToParagraphsHtml(text, cls = '') {
+    if (!text) return '';
+    const classAttr = cls ? `paper-line ${cls}` : 'paper-line';
+    return String(text)
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean)
+      .map(line => `<p class="${classAttr}">${line}</p>`)
+      .join('');
   }
 
   function injectStyles() {
@@ -136,7 +185,6 @@
         gap:clamp(4px, 1dvh, 8px); height:100%; min-height:0;
       }
 
-      /* УЗКАЯ ВЕРХНЯЯ ПОЛОСА: ЗАГОЛОВОК + ШРИФТ А-/А+ + ВВЕРХ/ВНИЗ */
       .pn-header {
         display:flex; align-items:center; justify-content:space-between;
         gap:6px; flex-wrap:wrap; flex-shrink:0;
@@ -174,7 +222,6 @@
         padding:0 3px; white-space:nowrap;
       }
 
-      /* УВЕЛИЧЕННАЯ ОБЛАСТЬ ТЕКСТА */
       .pn-scroll { flex:1; min-height:0; overflow-y:auto; padding-right:8px; scroll-behavior:smooth; }
       .pn-scroll::-webkit-scrollbar { width:8px; }
       .pn-scroll::-webkit-scrollbar-thumb { background:rgba(130,92,46,0.55); border-radius:6px; }
@@ -192,7 +239,6 @@
       .pn-scroll .paper-line.new-line { background:rgba(255,235,155,0.40); border-left:4px solid #b5651d; padding:6px 10px; border-radius:4px; }
       .pn-scroll .paper-line.locked { color:#7a6042; font-style:italic; opacity:.85; }
 
-      /* УЗКАЯ НИЖНЯЯ ПОЛОСА: НАЗАД / ВПЕРЁД СЛЕВА + КНОПКА ВЫХОДА СПРАВА */
       .pn-footer {
         display:flex; align-items:center; justify-content:space-between;
         gap:8px; flex-wrap:wrap; flex-shrink:0;
@@ -512,6 +558,134 @@
   }
 
   window.PaperNote = {
+    DEFAULT_STORY_NOTES,
+    DEFAULT_DRESS_TEXTS,
+    textToParagraphsHtml,
+
+    buildLighthousePages(opts = {}) {
+      const gd = opts.gameData || window.GAME_DATA || {};
+      const sn = gd.storyNotes || {};
+      const intro = sn.atticIntro || DEFAULT_STORY_NOTES.atticIntro;
+      const ending = sn.atticEnding || DEFAULT_STORY_NOTES.atticEnding;
+      const chapters = Array.isArray(opts.chapters) ? opts.chapters : (Array.isArray(gd.chapters) ? gd.chapters : []);
+      const levels = Array.isArray(opts.levels) ? opts.levels : (Array.isArray(gd.levels) ? gd.levels : []);
+      const solvedSet = opts.solvedSet instanceof Set ? opts.solvedSet : new Set(Array.isArray(opts.solvedSet) ? opts.solvedSet : []);
+      const placedMap = opts.placedMap || {};
+      const endingReached = !!opts.endingReached;
+      const pages = [];
+
+      if (opts.includeAtticIntro !== false) {
+        const introText = Array.isArray(intro.lines) ? intro.lines.join('\n') : (intro.text || DEFAULT_STORY_NOTES.atticIntro.text);
+        pages.push({
+          key: 'attic_intro',
+          title: intro.title || DEFAULT_STORY_NOTES.atticIntro.title,
+          html: textToParagraphsHtml(introText)
+        });
+      }
+
+      chapters.forEach((chap, ci) => {
+        const chLevels = levels.map((l, i) => ({ l, i })).filter(o => o.l.chapter === ci);
+        const anySolved = chLevels.some(o => solvedSet.has(o.i));
+        const placed = (placedMap[ci]?.length || 0);
+        const isEndChap = opts.isEndingChapter
+          ? opts.isEndingChapter(ci, chap)
+          : !!(chap.isEnding || (chap.title && chap.title.toLowerCase().includes('конец')));
+        const unlocked = opts.isChapterUnlocked ? opts.isChapterUnlocked(ci, chap) : true;
+        const allSolved = opts.isChapterSolved
+          ? opts.isChapterSolved(ci, chap)
+          : (chLevels.length === 0 ? (isEndChap && endingReached) : chLevels.every(o => solvedSet.has(o.i)));
+
+        if (!opts.showAllChapters) {
+          if (!unlocked) return;
+          if (opts.requireProgressInChapters) {
+            if (!anySolved && placed === 0 && !(isEndChap && endingReached)) return;
+          } else {
+            if (!anySolved && placed === 0 && !isEndChap) return;
+          }
+        }
+
+        let html = '';
+        if (chap.introQuote) html += textToParagraphsHtml(chap.introQuote, 'quote');
+        chLevels.forEach(({ l, i }) => {
+          const line = l.albumLine || l.story;
+          if ((opts.showAllChapters || solvedSet.has(i)) && line) {
+            const cleanLine = String(line).trim().replace(/\r?\n+/g, '<br>');
+            html += `<p class="paper-line">✦ ${cleanLine}</p>`;
+          }
+        });
+        if ((opts.showAllChapters || allSolved) && chap.epilogue) {
+          html += textToParagraphsHtml(chap.epilogue, 'epi');
+        }
+        if ((opts.showAllChapters || placed >= chap.beadsTotal) && chap.secretText) {
+          html += textToParagraphsHtml(chap.secretText, 'secret-line');
+        }
+        pages.push({ key: `chap_${ci}`, title: `📜 ${chap.albumTitle}`, html });
+      });
+
+      if (opts.showAllChapters || endingReached) {
+        const endText = Array.isArray(ending.lines) ? ending.lines.join('\n') : (ending.text || DEFAULT_STORY_NOTES.atticEnding.text);
+        pages.push({
+          key: 'attic_ending',
+          title: ending.title || DEFAULT_STORY_NOTES.atticEnding.title,
+          html: textToParagraphsHtml(endText)
+        });
+      }
+
+      return pages;
+    },
+
+    buildWorkshopPages(opts = {}) {
+      const dd = opts.dressData || window.DRESS_DATA || {};
+      const texts = dd.texts || {};
+      const t1 = Object.assign({}, DEFAULT_DRESS_TEXTS.dress1, texts.dress1 || {});
+      const t2 = Object.assign({}, DEFAULT_DRESS_TEXTS.dress2, texts.dress2 || {});
+      const wd = opts.dressSave || {};
+      const embTotal = opts.embTotal || dd.embItems?.length || 8;
+      const cutCnt = opts.cutCnt !== undefined ? opts.cutCnt : (wd.cutDone ? Object.values(wd.cutDone).filter(Boolean).length : 0);
+      const sewCnt = opts.sewCnt !== undefined ? opts.sewCnt : (Array.isArray(wd.seams) ? wd.seams.filter(Boolean).length : 0);
+      const embCnt = opts.embCnt !== undefined ? opts.embCnt : (Array.isArray(wd.emb) ? wd.emb.filter(Boolean).length : 0);
+      const screen = opts.screen || wd.screen || 'shelf';
+      const shelfOutfitIdx = opts.shelfOutfitIdx !== undefined ? opts.shelfOutfitIdx : (wd.shelfOutfitIdx || 0);
+      const hl = opts.highlightStage || 0;
+      const includeLocked = !!opts.includeLocked;
+      const showAll = !!opts.showAll;
+      const pages = [];
+
+      let d1Html = textToParagraphsHtml(t1.noteShelf, hl === 0 && includeLocked ? 'new-line' : '');
+      if (showAll || cutCnt >= 6) d1Html += textToParagraphsHtml(t1.noteCut, hl === 1 && includeLocked ? 'new-line' : '');
+      else if (includeLocked) d1Html += `<p class="paper-line locked">🔒 Продолжение откроется, когда выкроишь все детали (${cutCnt}/6)...</p>`;
+
+      if (showAll || sewCnt >= 5) d1Html += textToParagraphsHtml(t1.noteSew, hl === 2 && includeLocked ? 'new-line' : '');
+      else if (includeLocked) d1Html += `<p class="paper-line locked">🔒 Следующая часть откроется после сшивания всех швов (${sewCnt}/5)...</p>`;
+
+      if (showAll || embCnt >= embTotal) {
+        const embHtml = textToParagraphsHtml(t1.noteEmb, hl === 3 && includeLocked ? 'new-line' : '');
+        d1Html += embHtml.replace(/<p ([^>]*)>(.*?)<\/p>/g, '<p $1><b>$2</b></p>');
+      } else if (includeLocked) {
+        d1Html += `<p class="paper-line locked">🔒 Финал истории проявится после завершения всей вышивки (${embCnt}/${embTotal})...</p>`;
+      }
+
+      pages.push({ key: 'workshop_dress1', title: t1.noteTitle, html: d1Html });
+
+      if (showAll || embCnt >= embTotal || screen === 'decor' || screen === 'blueprint2' || shelfOutfitIdx >= 1) {
+        let decHtml = textToParagraphsHtml(t1.decorNote1, includeLocked ? 'new-line' : '') + textToParagraphsHtml(t1.decorNote2);
+        if (includeLocked && t1.decorNoteHint) {
+          decHtml += `<p class="paper-line" style="font-size:clamp(14px,1.7vw,17px);color:#5c3d1e;"><i>${t1.decorNoteHint}</i></p>`;
+        }
+        pages.push({ key: 'workshop_decor', title: t1.decorNoteTitle, html: decHtml });
+      }
+
+      if (showAll || shelfOutfitIdx >= 1 || screen === 'blueprint2') {
+        let d2Html = textToParagraphsHtml(t2.noteIntro, includeLocked ? 'new-line' : '');
+        if (includeLocked && t2.blueprintDesc) {
+          d2Html += `<p class="paper-line" style="font-size:clamp(14px,1.7vw,17px);color:#5c3d1e;"><i>${t2.blueprintDesc}</i></p>`;
+        }
+        pages.push({ key: 'workshop_dress2', title: t2.noteTitle, html: d2Html });
+      }
+
+      return pages;
+    },
+
     open(opts) {
       ensureDOM();
       cancelAnimationFrame(animRaf);
