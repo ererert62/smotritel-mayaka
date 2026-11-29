@@ -1682,72 +1682,31 @@ function startFromPlayScreen() {
 let readerPages = [], readerPageIdx = 0, readerContext = 'chest', readerPendingNextChapter = null;
 
 function buildAllStoryPages() {
-  const pages = [];
-  pages.push({
-    key: 'attic_intro',
-    title: '📜 Чердак маяка — Найденная записка',
-    html: `<p class="paper-line">«На чердаке дедушкиного маяка ты обнаружила старый сундук, а внутри — отдельные части гобеленов...»</p><p class="paper-line">«Но почему они разорваны? Может, сложив и сшив их, я смогу узнать их историю?»</p>`
+  const pages = PaperNote.buildLighthousePages({
+    gameData: window.GAME_DATA,
+    chapters: CHAPTERS,
+    levels: LEVELS,
+    solvedSet: solvedLevels,
+    placedMap: placedBeads,
+    endingReached,
+    isChapterUnlocked,
+    isChapterSolved,
+    isEndingChapter,
+    requireProgressInChapters: false
   });
-
-  CHAPTERS.forEach((chap, ci) => {
-    const cl = getChapterLevels(ci), anySolved = cl.some(o => solvedLevels.has(o.i)), placed = getChapterBeadsPlaced(ci);
-    if (!isChapterUnlocked(ci) || (!anySolved && placed === 0 && !isEndingChapter(ci))) return;
-    let html = '';
-    if (chap.introQuote) html += `<p class="paper-line quote">${chap.introQuote}</p>`;
-    cl.forEach(({ l, i }) => { if (solvedLevels.has(i) && l.albumLine) html += `<p class="paper-line">✦ ${l.albumLine}</p>`; });
-    if (isChapterSolved(ci) && chap.epilogue) html += `<p class="paper-line epi">${chap.epilogue}</p>`;
-    if (placed >= chap.beadsTotal && chap.secretText) html += `<p class="paper-line secret-line">${chap.secretText}</p>`;
-    pages.push({ key: `chap_${ci}`, title: `📜 ${chap.albumTitle}`, html });
-  });
-
-  if (endingReached) {
-    pages.push({
-      key: 'attic_ending',
-      title: '📜 Чердак маяка — После гобеленов',
-      html: `<p class="paper-line">«Жаль, но история на гобеленах не дала нам ответов на всё, что произошло здесь...»</p><p class="paper-line">«Надо посмотреть — может, что-то найдётся на чердаке ещё?»</p>`
-    });
-  }
 
   try {
     const rawW = endingReached ? localStorage.getItem(DRESS_SAVE_KEY) : null;
     if (rawW) {
-      const wd = JSON.parse(rawW);
-      const t1 = Object.assign({
-        noteTitle: '📜 Мастерская — Старая записка в выкройке...',
-        noteShelf: '«Холодными зимними вечерами мне нравилось шить что-то необычное. Когда за окном гуляла метель, я достала из старого шкафа заветные лекала и начала кроить новое платье...»',
-        noteCut: '«Шесть выкроек легли на льняную ткань. Её грубое плетение пахло травами и солнцем — будто лето само попросилось в этот зимний вечер...»',
-        noteSew: '«Стежок за стежком рукава, манжеты и широкая юбка соединились воедино. Но наряду ещё не хватало яркой души — красных нитей и узоров...»',
-        noteEmb: '«Воротник, алые цветы на рукавах и плетёный пояс завершили работу. Это платье я сошью к самой важной встрече — чтобы даже в лютую стужу оно согревало сердце.»',
-        decorNoteTitle: '🌹 Мастерская — Записка в шкатулке...',
-        decorNote1: '«Среди прочих тканей нашлась красивая роза ручной работы и старинная брошь — их я тоже пришью. Куда же их лучше пришить?»',
-        decorNote2: '«А если добавить россыпь разноцветного блестящего бисера — каждый стежок заиграет на свету, как утренний иней...»'
-      }, window.DRESS_DATA?.texts?.dress1 || {});
-      const t2 = Object.assign({
-        noteTitle: '📜 Мастерская — Записка в соседнем лекале...',
-        noteIntro: '«За выкройкой платья пряталось ещё одно старинное лекало — соседнее. Его мягкие линии обещали совершенно новый наряд...»'
-      }, window.DRESS_DATA?.texts?.dress2 || {});
-
-      const cutDoneCount = wd.cutDone ? Object.values(wd.cutDone).filter(Boolean).length : 0;
-      const sewDoneCount = Array.isArray(wd.seams) ? wd.seams.filter(Boolean).length : 0;
-      const embDoneCount = Array.isArray(wd.emb) ? wd.emb.filter(Boolean).length : 0;
-
-      let wHtml = `<p class="paper-line">${t1.noteShelf}</p>`;
-      if (cutDoneCount >= 6) wHtml += `<p class="paper-line">${t1.noteCut}</p>`;
-      if (sewDoneCount >= 5) wHtml += `<p class="paper-line">${t1.noteSew}</p>`;
-      if (embDoneCount >= 8) wHtml += `<p class="paper-line epi">${t1.noteEmb}</p>`;
-      pages.push({ key: 'workshop_dress1', title: t1.noteTitle, html: wHtml });
-
-      if (embDoneCount >= 8 || wd.screen === 'decor' || wd.screen === 'blueprint2') {
-        pages.push({ key: 'workshop_decor', title: t1.decorNoteTitle, html: `<p class="paper-line">${t1.decorNote1}</p><p class="paper-line">${t1.decorNote2}</p>` });
-      }
-      if ((wd.shelfOutfitIdx && wd.shelfOutfitIdx >= 1) || wd.screen === 'blueprint2') {
-        pages.push({ key: 'workshop_dress2', title: t2.noteTitle, html: `<p class="paper-line">${t2.noteIntro}</p>` });
-      }
+      pages.push(...PaperNote.buildWorkshopPages({
+        dressData: window.DRESS_DATA,
+        dressSave: JSON.parse(rawW),
+        includeLocked: false
+      }));
     }
   } catch {}
   return pages;
 }
-
 function isPaperReaderOpen() { return !!(window.PaperNote && PaperNote.isOpen()); }
 function scrollNoteBy(dy) { if (window.PaperNote) { PaperNote.scrollBy(dy); playTone(360, .03, 'triangle', .03); } }
 function stepNotePage(delta) { if (window.PaperNote) PaperNote.stepPage(delta); }

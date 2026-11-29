@@ -337,37 +337,17 @@
 </div>
 <script src="scripts/paper_note.js" onerror="/* fallback */"></script>
 <script src="paper_note.js" onerror="/* fallback */"></script>
+
 <script src="scripts/levels.js" onerror="/* архив маяка */"></script>
+<script>if(!window.GAME_DATA)document.write('<script src="levels.js" onerror="/* fallback */"><\/script>');</script>
+
 <script src="scripts/dress_data.js" onerror="/* fallback */"></script>
 <script src="dress_data.js" onerror="/* fallback */"></script>
 <script>
-const DEFAULT_TEXTS = {
-  dress1: {
-    noteTitle: '📜 Старая записка в выкройке...',
-    noteShelf: '«Холодными зимними вечерами мне нравилось шить что-то необычное. Когда за окном гуляла метель, я достала из старого шкафа заветные лекала и начала кроить новое платье...»',
-    noteCut: '«Шесть выкроек легли на льняную ткань. Её грубое плетение пахло травами и солнцем — будто лето само попросилось в этот зимний вечер...»',
-    noteSew: '«Стежок за стежком рукава, манжеты и широкая юбка соединились воедино. Но наряду ещё не хватало яркой души — красных нитей и узоров...»',
-    noteEmb: '«Воротник, алые цветы на рукавах и плетёный пояс завершили работу. Это платье я сошью к самой важной встрече — чтобы даже в лютую стужу оно согревало сердце.»',
-    decorNoteTitle: '🌹 Отдельная записка в шкатулке...',
-    decorNote1: '«Среди прочих тканей нашлась красивая роза ручной работы и старинная брошь — их я тоже пришью. Куда же их лучше пришить?»',
-    decorNote2: '«А если добавить россыпь разноцветного блестящего бисера — каждый стежок заиграет на свету, как утренний иней...»',
-    decorNoteHint: 'Перетащи розу, брошь или бисер на платье и нажми «🪡 Вшить бисер» / «Пришить». Чтобы переделать, выбери элемент и нажми 🗑!',
-    storyShelf: 'Нажми на мигающее лекало платья!',
-    storyBlueprint: 'Изучи чертёж и нажми «✂ Раскроить»!',
-    storyDecor: 'Перетащи бисер, розу и брошь на платье, затем утверди наряд!',
-    storyConfirmed: 'Наряд утверждён! Нажми «📦 Вернуться к полке →»!'
-  },
-  dress2: {
-    title: 'Наряд II (соседнее лекало)',
-    blueprintImg: 'images/чертёж2.png',
-    storyShelf: 'На полке замигало соседнее лекало! Нажми на него.',
-    shelfPullText: 'Соседнее лекало выскользнуло из-под ножниц и ленты...',
-    noteTitle: '📜 Записка в соседнем лекале...',
-    noteIntro: '«За выкройкой платья пряталось ещё одно старинное лекало — соседнее. Его мягкие линии обещали совершенно новый наряд...»',
-    blueprintDesc: 'Чертёж второго наряда открыт. Когда выкройки и детали будут добавлены, отсюда начнётся его раскрой!'
-  }
+const DEFAULT_TEXTS = (window.PaperNote && PaperNote.DEFAULT_DRESS_TEXTS) || {
+  dress1: { noteTitle:'📜 Старая записка...', noteShelf:'', noteCut:'', noteSew:'', noteEmb:'', decorNoteTitle:'🌹 Шкатулка...', decorNote1:'', decorNote2:'', decorNoteHint:'', storyShelf:'', storyBlueprint:'', storyDecor:'', storyConfirmed:'' },
+  dress2: { title:'Наряд II', blueprintImg:'images/чертёж2.png', storyShelf:'', shelfPullText:'', noteTitle:'', noteIntro:'', blueprintDesc:'' }
 };
-
 const D = JSON.parse(JSON.stringify(window.DRESS_DATA || {}));
 const T = {
   dress1: Object.assign({}, DEFAULT_TEXTS.dress1, D.texts?.dress1 || {}),
@@ -641,48 +621,40 @@ window.addEventListener('resize', fitCanvas);
 
 // === ЕДИНАЯ КНИГА ИСТОРИИ ===
 let readerPages = [], readerPageIdx = 0, readerActionMode = 'default';
+
+
 function buildAllStoryPages(highlightStage = 0) {
   const pages = [];
   try {
     const rawL = localStorage.getItem(LIGHTHOUSE_SAVE_KEY), ld = rawL ? JSON.parse(rawL) : null;
-    const solvedSet = new Set(Array.isArray(ld?.solved) ? ld.solved : []), placedMap = ld?.placedBeads || {}, gd = window.GAME_DATA;
+    const gd = window.GAME_DATA;
     if (ld || (gd && Array.isArray(gd.chapters))) {
-      pages.push({ key: 'attic_intro', title: '📜 Чердак маяка — Найденная записка', html: `<p class="paper-line">«На чердаке дедушкиного маяка ты обнаружила старый сундук, а внутри — отдельные части гобеленов...»</p><p class="paper-line">«Но почему они разорваны? Может, сложив и сшив их, я смогу узнать их историю?»</p>` });
-    }
-    if (gd && Array.isArray(gd.chapters) && Array.isArray(gd.levels)) {
-      gd.chapters.forEach((chap, ci) => {
-        const chLevels = gd.levels.map((l, i) => ({ l, i })).filter(o => o.l.chapter === ci);
-        const anySolved = chLevels.some(o => solvedSet.has(o.i)), allSolved = chLevels.length === 0 ? !!ld?.endingReached : chLevels.every(o => solvedSet.has(o.i)), placed = (placedMap[ci]?.length || 0);
-        if (!anySolved && placed === 0 && !(chap.isEnding && ld?.endingReached)) return;
-        let html = '';
-        if (chap.introQuote) html += `<p class="paper-line quote">${chap.introQuote}</p>`;
-        chLevels.forEach(({ l, i }) => { if (solvedSet.has(i) && l.albumLine) html += `<p class="paper-line">✦ ${l.albumLine}</p>`; });
-        if (allSolved && chap.epilogue) html += `<p class="paper-line epi">${chap.epilogue}</p>`;
-        if (placed >= chap.beadsTotal && chap.secretText) html += `<p class="paper-line secret-line">${chap.secretText}</p>`;
-        pages.push({ key: `chap_${ci}`, title: `📜 ${chap.albumTitle}`, html });
-      });
-    }
-    if (ld?.endingReached) {
-      pages.push({ key: 'attic_ending', title: '📜 Чердак маяка — После гобеленов', html: `<p class="paper-line">«Жаль, но история на гобеленах не дала нам ответов на всё, что произошло здесь...»</p><p class="paper-line">«Надо посмотреть — может, что-то найдётся на чердаке ещё?»</p>` });
+      pages.push(...PaperNote.buildLighthousePages({
+        gameData: gd,
+        solvedSet: Array.isArray(ld?.solved) ? ld.solved : [],
+        placedMap: ld?.placedBeads || {},
+        endingReached: !!ld?.endingReached,
+        requireProgressInChapters: true
+      }));
     }
   } catch {}
 
-  const cutCnt = Object.values(cutDone).filter(Boolean).length, sewCnt = SEAM_LINES.filter(s => s.done).length, embCnt = EMB_ITEMS.filter(e => e.done).length;
-  let dress1Html = `<p class="paper-line ${highlightStage===0?'new-line':''}">${T.dress1.noteShelf}</p>`;
-  dress1Html += cutCnt >= 6 ? `<p class="paper-line ${highlightStage===1?'new-line':''}">${T.dress1.noteCut}</p>` : `<p class="paper-line locked">🔒 Продолжение откроется, когда выкроишь все детали (${cutCnt}/6)...</p>`;
-  dress1Html += sewCnt >= 5 ? `<p class="paper-line ${highlightStage===2?'new-line':''}">${T.dress1.noteSew}</p>` : `<p class="paper-line locked">🔒 Следующая часть откроется после сшивания всех швов (${sewCnt}/5)...</p>`;
-  dress1Html += embCnt >= EMB_ITEMS.length ? `<p class="paper-line ${highlightStage===3?'new-line':''}"><b>${T.dress1.noteEmb}</b></p>` : `<p class="paper-line locked">🔒 Финал истории проявится после завершения всей вышивки (${embCnt}/${EMB_ITEMS.length})...</p>`;
-  pages.push({ key: 'workshop_dress1', title: T.dress1.noteTitle, html: dress1Html });
-
-  if (embCnt >= EMB_ITEMS.length || screen === 'decor' || screen === 'blueprint2' || shelfOutfitIdx >= 1) {
-    pages.push({ key: 'workshop_decor', title: T.dress1.decorNoteTitle, html: `<p class="paper-line new-line">${T.dress1.decorNote1}</p><p class="paper-line">${T.dress1.decorNote2}</p><p class="paper-line" style="font-size:clamp(14px,1.7vw,17px);color:#5c3d1e;"><i>${T.dress1.decorNoteHint}</i></p>` });
-  }
-  if (shelfOutfitIdx >= 1 || screen === 'blueprint2') {
-    pages.push({ key: 'workshop_dress2', title: T.dress2.noteTitle, html: `<p class="paper-line new-line">${T.dress2.noteIntro}</p><p class="paper-line" style="font-size:clamp(14px,1.7vw,17px);color:#5c3d1e;"><i>${T.dress2.blueprintDesc}</i></p>` });
-  }
+  const cutCnt = Object.values(cutDone).filter(Boolean).length;
+  const sewCnt = SEAM_LINES.filter(s => s.done).length;
+  const embCnt = EMB_ITEMS.filter(e => e.done).length;
+  pages.push(...PaperNote.buildWorkshopPages({
+    dressData: window.DRESS_DATA,
+    cutCnt,
+    sewCnt,
+    embCnt,
+    embTotal: EMB_ITEMS.length,
+    screen,
+    shelfOutfitIdx,
+    highlightStage,
+    includeLocked: true
+  }));
   return pages;
 }
-
 function scrollNoteBy(dy) { if (window.PaperNote) { PaperNote.scrollBy(dy); playTone(360, .03, 'triangle', .03); } }
 function stepNotePage(delta) { if (window.PaperNote) PaperNote.stepPage(delta); }
 
@@ -1764,7 +1736,9 @@ can.addEventListener('pointercancel', () => {
 });
 
 window.addEventListener('keydown', e => {
-  if (!document.getElementById('note-modal').classList.contains('show')) return;
+  const isPaperOpen = window.PaperNote && PaperNote.isOpen();
+  const isLegacyOpen = document.getElementById('note-modal').classList.contains('show');
+  if (!isPaperOpen && !isLegacyOpen) return;
   const k = e.key.toLowerCase();
   if (k === 'arrowup') { e.preventDefault(); scrollNoteBy(-120); }
   else if (k === 'arrowdown') { e.preventDefault(); scrollNoteBy(120); }
